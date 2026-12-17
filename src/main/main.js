@@ -128,7 +128,11 @@ ipcMain.on('get-file-server-domain', (event) => {
 ipcMain.handle('proxy-request', (event, ...params) => proxyRequest(...params));
 
 // Saved login, only for the wallet window, never for module webviews
-const fromWallet = (event) => event.sender === mainWindow?.webContents;
+//mainWindow is set only after createWindow returns, the page can call before that (dev tools install)
+const fromWallet = (event) =>
+  mainWindow
+    ? event.sender === mainWindow.webContents
+    : event.sender.getType() === 'window';
 ipcMain.handle('saved-login-available', (event) =>
   fromWallet(event) ? savedLoginAvailable() : false
 );
