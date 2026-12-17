@@ -58,12 +58,12 @@ async function createAccount({ name, token }: { name: string; token: string }) {
       return await callAPI('finance/create/account', { pin, name });
     } else {
       // Token accepts Name or Address
-      try {
-        return await callAPI('tokens/create/account', { pin, token });
-      } catch (err) {
-        // TODO: check error code?
-        throw new Error(__(`Unknown token name/address: ${token}`));
-      }
+      //the core's own error says what went wrong (wrong PIN, no funds, unknown token)
+      return await callAPI('tokens/create/account', {
+        pin,
+        token,
+        ...(name ? { name } : {}),
+      });
     }
   }
   return undefined;
