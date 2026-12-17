@@ -146,7 +146,10 @@ function DexContent() {
     const digits = Number.isInteger(decimals) && decimals >= 0 && decimals <= 18 ? decimals : 6;
     setMode('advanced');
     setAmount(ownAmount || '');
-    setPrice(rate > 0 ? String(Number(rate.toFixed(digits))) : '');
+    const rounded = rate > 0 ? Number(rate.toFixed(digits)) : 0;
+    setPrice(rounded > 0 ? String(rounded) : '');
+    //a token with few decimals can have no price near this one, the core takes no finer price
+    if (rate > 0 && !(rounded > 0)) setError(__('This price cannot be written with the %{decimals} decimal places this token has, so enter a price yourself', { decimals: digits }));
   }
 
 

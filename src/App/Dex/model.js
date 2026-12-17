@@ -23,6 +23,9 @@ export function validateOrder({ amount, price, from, to, quote, side }) {
   const quoteAccount = side === 'sell' ? from : to;
   const decimals = Number(quoteAccount.decimals);
   const debit = units(amount, side === 'sell' ? decimals : 6);
+  //the core reads the price with the token's own decimals
+  const priceDecimals = (plainNumber(price).split('.')[1] || '').length;
+  if (Number.isInteger(decimals) && priceDecimals > decimals) throw new Error(__('This token has %{decimals} decimal places, so the core only takes a price (%{token} per NXS) with at most %{decimals} decimals', { decimals, token: quoteAccount.ticker || quoteAccount.token_name || __('token') }));
   const rate = units(price, decimals);
   if (debit <= 0n || rate <= 0n) throw new Error(__('Amount and price must be greater than zero'));
   if (debit > units(from.balance, side === 'sell' ? decimals : 6)) throw new Error(__('Insufficient available balance'));
