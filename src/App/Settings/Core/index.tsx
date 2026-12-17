@@ -10,7 +10,8 @@ import Form from 'components/Form';
 import { showNotification } from 'lib/ui';
 import { confirm } from 'lib/dialog';
 import { stopCore, startCore, restartCore } from 'lib/core';
-import { coreInfoQuery } from 'lib/coreInfo';
+import { coreInfoQuery, coreInfoPausedAtom } from 'lib/coreInfo';
+import { store } from 'lib/store';
 import {
   updateSettings,
   settingsAtom,
@@ -198,6 +199,8 @@ export default function SettingsCore() {
       //forRestart keeps the core info polling on for the remote core
       await stopCore(true);
       updateSettings({ manualDaemon: true });
+      //a stop from the menu earlier paused the core info, the remote core must be polled
+      store.set(coreInfoPausedAtom, false);
       coreInfoQuery.refetch();
     } finally {
       switchingRef.current = false;
