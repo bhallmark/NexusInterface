@@ -1,18 +1,9 @@
 // Market/create expects the amount being DEBITED for both bids and asks.
 // Keep decimal inputs as strings all the way to the core.
 // Buy/Sell refer to the Nexus token. Prices remain token units per NXS.
-//a JSON number as plain decimal text, String() gives 1e-7 or 1e+21 for very small or big values
-export function plainNumber(value) {
-  const text = String(value).trim();
-  const match = /^(\d+)(?:\.(\d+))?e([+-]?\d+)$/i.exec(text);
-  if (!match) return text;
-  const digits = match[1] + (match[2] || '');
-  const point = match[1].length + Number(match[3]);
-  const whole = point <= 0 ? '0' : digits.slice(0, point).padEnd(point, '0');
-  const fraction = point <= 0 ? '0'.repeat(-point) + digits : digits.slice(point);
-  const trimmed = fraction.replace(/0+$/, '');
-  return trimmed ? `${whole.replace(/^0+(?=\d)/, '')}.${trimmed}` : whole.replace(/^0+(?=\d)/, '');
-}
+import plainNumber from 'utils/plainNumber';
+
+export { plainNumber };
 
 export function units(value, decimals) {
   if (!Number.isInteger(decimals) || decimals < 0 || decimals > 18) throw new Error('Unknown token precision');
