@@ -116,11 +116,11 @@ export function useInitialValues() {
   try {
     if (stateText) customValues = JSON.parse(stateText);
   } catch (err) {}
-  //same object until the query state or the default account changes, a new one makes the form reset what the user typed
-  const defaultSendFrom = getDefaultSendFrom(accounts);
+  //same object until the query state changes or the accounts first load, a new one makes the form reset what the user typed
+  const hasDefaultSendFrom = !!getDefaultSendFrom(accounts);
   const initialValues = useMemo(
     () => getFormValues({ customValues, accounts }),
-    [stateText, defaultSendFrom]
+    [stateText, hasDefaultSendFrom]
   );
 
   const { sendFrom } = initialValues;
@@ -140,7 +140,7 @@ export function useInitialValues() {
       const form = getFormInstance(formName);
       form.restart(initialValues);
     }
-  }, [stateJson]);
+  }, [stateText]);
 
   return initialValues;
 }
