@@ -149,10 +149,14 @@ export default function AddEditContactModal({ edit, contact, prefill }) {
               initialValues={
                 isEditing ? getInitialValues(contact) : { ...initialContact, ...prefill }
               }
-              validate={({ mine, notMine }) => {
-                if (!mine?.length && !notMine?.length) {
+              validate={({ mine, notMine, genesis }) => {
+                //an empty address row does not count
+                const filled = [...(mine || []), ...(notMine || [])].filter(
+                  (addr) => addr?.address?.trim()
+                );
+                if (!filled.length && !genesis?.trim()) {
                   return {
-                    [FORM_ERROR]: __('At least one address is required.'),
+                    [FORM_ERROR]: __('Add at least one address or a Nexus user ID.'),
                   };
                 }
                 return undefined;
@@ -167,7 +171,7 @@ export default function AddEditContactModal({ edit, contact, prefill }) {
                     ...values.mine.map((addr) => ({ ...addr, isMine: true })),
                   ];
                   const { mine, notMine, ...tempContact } = values;
-                  const contact: Contact = { ...tempContact, email: formatEmail(tempContact.email), phoneNumber: formatPhone(tempContact.phoneNumber), addresses: addresses.filter((addr) => addr.address?.trim()).map((addr) => ({ ...addr, address: addr.address.trim() })) };
+                  const contact = Object.fromEntries(Object.entries({ ...tempContact, email: formatEmail(tempContact.email), phoneNumber: formatPhone(tempContact.phoneNumber), addresses: addresses.filter((addr) => addr.address?.trim()).map((addr) => ({ ...addr, address: addr.address.trim() })) }).filter(([key, value]) => key === 'name' || (value !== '' && value !== null && value !== undefined))) as Contact;
 
                   if (isEditing) {
                     updateContact(oldName!, contact);
@@ -303,6 +307,16 @@ export default function AddEditContactModal({ edit, contact, prefill }) {
                     )}
                   />
                 </div>
+                <Form.Spy
+                  subscription={{ error: true, submitFailed: true }}
+                  render={({ error, submitFailed }) =>
+                    submitFailed && error ? (
+                      <span className="error" style={{ marginLeft: 'auto', marginRight: 12 }}>
+                        {error}
+                      </span>
+                    ) : null
+                  }
+                />
                 <Form.SubmitButton skin={theme.modern ? 'filled-primary' : 'primary'}>
                   {isEditing ? __('Save changes') : __('Create')}
                 </Form.SubmitButton>
