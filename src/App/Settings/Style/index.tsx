@@ -42,14 +42,39 @@ const StyleSettings = styled.div(({ theme }) => theme.modern ? {
   '.theme-files button': { height: 34, padding: '0 12px', fontSize: 12, borderRadius: 8 },
 } : {});
 
-const overviewDisplays = (modern: boolean) => [
-  { value: 'standard', display: modern ? __('Overview (map or globe)') : __('Classic (globe)') },
-  { value: 'miner', display: __('Classic with mining stats') },
-  { value: 'dashboard', display: modern ? __('Cards dashboard') : __('Dashboard') },
-  // { value: 'minimalist', display: 'Minimalist' },
-  // { value: 'balHidden', display: 'Hidden Balance' },
+//one choice for what the Overview shows, only what the current theme can draw
+type OverviewChoice = 'map' | 'globe' | 'miner' | 'dashboard' | 'none';
+
+const overviewChoices = (modern: boolean) => [
+  ...(modern
+    ? [
+        { value: 'map', display: __('Peer map with wallet summary') },
+        { value: 'globe', display: __('3D globe') },
+      ]
+    : [
+        { value: 'globe', display: __('Globe with network stats') },
+        { value: 'miner', display: __('Globe with mining stats') },
+      ]),
+  { value: 'dashboard', display: __('Cards') },
   { value: 'none', display: __('Empty') },
 ];
+
+export function overviewChoice(
+  settings: { overviewDisplay: OverviewDisplay; modernOverviewLayout?: 'map' | 'globe' },
+  modern: boolean
+): OverviewChoice {
+  const display = settings.overviewDisplay;
+  if (display === 'dashboard' || display === 'none') return display;
+  if (!modern) return display === 'miner' ? 'miner' : 'globe';
+  return display === 'miner' || settings.modernOverviewLayout === 'globe' ? 'globe' : 'map';
+}
+
+const setOverviewChoice = (choice: OverviewChoice) =>
+  updateSettings(
+    choice === 'map' || choice === 'globe'
+      ? { overviewDisplay: 'standard', modernOverviewLayout: choice }
+      : { overviewDisplay: choice }
+  );
 
 const addressStyleOptions = [
   { value: 'segmented', display: 'Segmented' },
@@ -64,8 +89,6 @@ const getTritiumDefaultAddress = memoize((accounts?: Account[]) => {
 
 const setRenderGlobe = (renderGlobe: boolean) =>
   updateSettings({ renderGlobe });
-const setOverviewDisplay = (overviewDisplay: OverviewDisplay) =>
-  updateSettings({ overviewDisplay });
 const setAddressStyle = (addressStyle: AddressStyle) =>
   updateSettings({ addressStyle });
 
@@ -102,29 +125,31 @@ export default function SettingsStyle() {
   const settings = useAtomValue(settingsAtom);
   const accounts = accountsQuery.use();
   const defaultAddress = getTritiumDefaultAddress(accounts);
+  const choice = overviewChoice(settings, !!modern);
 
   return (
     <StyleSettings>
       <Group title={__('Overview and addresses')}>
-      {modern && <SettingsField className="app-setting select-setting"
-        label={__('Overview layout')}
-        subLabel={__('3D Globe preserves the original overview with metrics. Dashboard shows the peer map, wallet summary, and recent activity.')}
+      <SettingsField className="app-setting select-setting"
+        label={__('Overview')}
+        subLabel={modern
+          ? __('Peer map with wallet summary shows your balance, sync and peers around a world map. 3D globe shows the rotating peer globe. Cards shows balance, staking, network and recent transactions.')
+          : __('Globe with network or mining stats shows the stats around the peer globe. Cards shows balance, staking, network and recent transactions.')}
       >
-        <Select className="preference-select" skin="filled-inverted"
-          value={settings.modernOverviewLayout || 'map'}
-          onChange={(modernOverviewLayout) => updateSettings({ modernOverviewLayout })}
-          options={[
-            { value: 'map', display: __('Dashboard') },
-            { value: 'globe', display: __('3D Globe') },
-          ]}
+        <Select className="preference-select" skin={modern ? 'filled-inverted' : 'underline'}
+          value={choice}
+          onChange={setOverviewChoice}
+          options={overviewChoices(!!modern)}
+          style={modern ? undefined : { maxWidth: 260 }}
         />
-      </SettingsField>}
-      <SettingsField className="app-setting"
+      </SettingsField>
+
+      {(choice === 'map' || choice === 'globe' || choice === 'miner') && <SettingsField className="app-setting"
         connectLabel
-        label={modern ? __('Render peer visualization') : __('Render globe')}
+        label={choice === 'map' ? __('Show the peer map') : __('Show the globe')}
         subLabel={
           <div>
-            {modern ? __('Render the selected 3D layout on the Overview page.') : __('Render the globe on the Overview page.')}
+            {__('Turn it off on slow computers; the rest of the Overview stays.')}
             {!webGLAvailable && (
               <div className="error">
                 {__('Your computer does not support OPENGL 2.0')}
@@ -140,21 +165,7 @@ export default function SettingsStyle() {
             setRenderGlobe(e.target.checked);
           }}
         />
-      </SettingsField>
-
-      <SettingsField className="app-setting select-setting"
-        label={__('Overview Display')}
-        subLabel={modern
-          ? __('Overview shows the peer map or globe with the wallet status. Cards dashboard shows balance, staking, network and recent transactions in cards.')
-          : __('Classic shows the globe with the stats around it. Dashboard shows balance, staking, network and recent transactions in cards.')}
-      >
-        <Select className="preference-select" skin={modern ? 'filled-inverted' : 'underline'}
-          value={settings.overviewDisplay}
-          onChange={setOverviewDisplay}
-          options={overviewDisplays(!!modern)}
-          style={modern ? undefined : { maxWidth: 260 }}
-        />
-      </SettingsField>
+      </SettingsField>}
 
       <SettingsField className="app-setting"
         connectLabel

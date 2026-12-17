@@ -178,7 +178,8 @@ function useUpdateGlobe({
 export default function Overview() {
   const { modern } = useTheme();
   const settings = useAtomValue(settingsAtom);
-  const mapLayout = modern && (settings.modernOverviewLayout || 'map') === 'map';
+  //mining stats exist only around the classic globe, the modern look shows its globe instead
+  const mapLayout = modern && settings.overviewDisplay !== 'miner' && (settings.modernOverviewLayout || 'map') === 'map';
   //the active theme, so the testnet colours reach the globe too
   const theme = useTheme();
   const coreInfo = useCoreInfo();
