@@ -87,7 +87,7 @@ export default function Account({ account }) {
         <button type="button" className="account-address" title={__('Copy wallet address')} aria-label={__('Copy account address')} onClick={() => { clipboard.writeText(account.address); showNotification(__('Address has been copied to clipboard'), 'success'); }}>{account.address}</button>
         </div>
       </div>
-      <div className="account-balance">{formatNumber(totalBalance(account))} <TokenName account={account} /></div>
+      <div className="account-balance">{formatNumber(totalBalance(account), 6)} <TokenName account={account} /></div>
       <div className="account-actions">
           <Tooltip.Trigger tooltip={__('Copy address')}>
             <Button type="button" skin="plain" square={32} aria-label={__('Copy address')} onClick={() => { clipboard.writeText(account.address); showNotification(__('Address has been copied to clipboard'), 'success'); }}>
@@ -124,7 +124,7 @@ export default function Account({ account }) {
                 >
                   {__('Transaction History')}
                 </Dropdown.MenuItem>
-                {account.balance > 0 && account.name !== 'trust' && (
+                {account.balance > 0 && (
                   <Dropdown.MenuItem
                     onClick={() => {
                       closeDropdown();

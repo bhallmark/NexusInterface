@@ -9,7 +9,8 @@ import NexusAddress from 'components/NexusAddress';
 import ExplorerLink from 'components/ExplorerLink';
 import TransactionDetailsModal from 'components/TransactionDetailsModal';
 import AddEditContactModal from 'components/AddEditContactModal';
-import { lookupAddress } from 'lib/addressBook';
+import { addressBookAtom, lookupAddress } from 'lib/addressBook';
+import { useAtomValue } from 'jotai';
 import { openModal } from 'lib/ui';
 import { addressRegex } from 'consts/misc';
 import { fade } from 'utils/color';
@@ -146,6 +147,8 @@ function AddressValue({
   mine?: boolean;
   register?: boolean;
 }) {
+  //re-read after the user adds the contact here
+  useAtomValue(addressBookAtom);
   const contact = lookupAddress(address);
   const known = !!contact;
   return (
@@ -194,7 +197,7 @@ function displayValue(value: any, key: string) {
     !Array.isArray(value) &&
     typeof value.address === 'string'
   ) {
-    return <AddressValue address={value.address} label={registerLabel(value)} mine={!!value.mine} register />;
+    return <AddressValue address={value.address} label={registerLabel(value)} mine={!!value.mine} register={!value.type || value.type === 'ACCOUNT' || value.type === 'TRUST'} />;
   }
 
   if (typeof value === 'object') {

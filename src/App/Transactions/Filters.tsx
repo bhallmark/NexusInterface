@@ -136,6 +136,13 @@ export default function Filters({ morePadding }) {
     () => debounced((address: string) => setAddressQuery(address), 500),
     [setAddressQuery]
   );
+  //Clear filters or a user switch empties the query, the box must follow
+  useEffect(() => {
+    if (!addressQuery) {
+      debouncedSetAddressQuery.cancel();
+      setAddressInput('');
+    }
+  }, [addressQuery, debouncedSetAddressQuery]);
 
   return (
     <FiltersWrapper morePadding={morePadding}>

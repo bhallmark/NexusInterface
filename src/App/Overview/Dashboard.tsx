@@ -465,7 +465,9 @@ function NetworkCard() {
         <Row label={__('Network')}>
           {!coreConnected
             ? __('Not connected')
-            : coreInfo?.testnet
+            : coreInfo?.private
+              ? __('Private network')
+              : coreInfo?.testnet
               ? __('Testnet %{number}', { number: coreInfo.testnet })
               : __('Mainnet')}
         </Row>

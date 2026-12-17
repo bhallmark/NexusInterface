@@ -170,7 +170,7 @@ export default function MapOverview({ children }) {
     return () => clearInterval(timer);
   }, [connected, count]);
   const nxs = preview.balances?.find(balance => balance.token === '0');
-  const amount = value => settings.hideOverviewBalances || !loggedIn || value == null ? '-' : formatNumber(value);
+  const amount = value => settings.hideOverviewBalances || !loggedIn || value == null ? '-' : formatNumber(value, 6);
   const total = nxsTotalBalance(nxs);
   const syncProgress = info?.syncing?.progress;
   const syncLabel = !connected ? __('Offline') : synchronized ? __('Synchronized') : `${__('Synchronizing')}${syncProgress != null ? ` ${syncProgress}%` : ''}`;
@@ -213,14 +213,14 @@ export default function MapOverview({ children }) {
           const label = sign === '+' ? __('Received') : sign === '-' ? __('Sent') : contract?.OP || tx.type || __('Transaction');
           const other = counterpart(tx);
           return <tr key={tx.txid} style={{ opacity: tx.confirmations ? 1 : 0.6 }}><td><button onClick={() => openModal(TransactionDetailsModal, { txid: tx.txid })}><Icon icon={sign === '+' ? receiveIcon : sendIcon} /><span>{label}<small>{other || <>{tx.txid?.slice(0, 10)}…{tx.txid?.slice(-6)}</>}</small></span></button></td>
-            <td className={`amount ${sign === '+' ? 'incoming' : ''}`}>{settings.hideOverviewBalances ? '-' : contract?.amount != null ? <>{sign}{formatNumber(contract.amount)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '-'}</td>
+            <td className={`amount ${sign === '+' ? 'incoming' : ''}`}>{settings.hideOverviewBalances ? '-' : contract?.amount != null ? <>{sign}{formatNumber(contract.amount, 6)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '-'}</td>
             <td className="date">{tx.timestamp ? formatDateTime(tx.timestamp * 1000, withYearIfOld(tx.timestamp * 1000, { month: 'short', day: '2-digit' })) : '-'}</td></tr>;
         })}</tbody></table>}
       </section>
       <section className="panel"><Heading icon={walletIcon} title={__('Wallet insights')} /><dl className="facts">
         <div className="fact"><dt>{__('Available balance')}</dt><dd>{amount(nxs?.available)} NXS</dd></div>
         <div className="fact"><dt>{__('Staked balance')}</dt><dd>{amount(nxs?.stake)} NXS</dd></div>
-        <div className="fact"><dt>{__('Unconfirmed balance')}</dt><dd>{amount(nxs?.unconfirmed)} NXS</dd></div>
+        <div className="fact"><dt>{__('Incoming')}</dt><dd>{amount(nxs ? (nxs.unclaimed || 0) + (nxs.unconfirmed || 0) + (nxs.immature || 0) : undefined)} NXS</dd></div>
       </dl></section>
     </div>
   </Dashboard>;
