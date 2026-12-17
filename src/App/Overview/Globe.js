@@ -2,6 +2,7 @@ import { settingsAtom } from 'lib/settings';
 import { coreConfigAtom } from 'lib/coreConfig';
 import { coreInfoQuery } from 'lib/coreInfo';
 import { Component } from 'react';
+import { createPortal } from 'react-dom';
 import { isIP } from 'net';
 import * as THREE from 'three';
 import { mapX } from './mapProjection';
@@ -57,6 +58,23 @@ const peerCacheKey = () => {
     : [false, config?.ip, config?.apiSSL, config?.apiPort, config?.apiPortSSL, systemInfo?.testnet]);
 };
 
+__ = __context('Overview');
+
+const NodeTooltip = styled.div(({ theme }) => ({
+  position: 'fixed',
+  zIndex: 1000,
+  pointerEvents: 'none',
+  padding: '8px 12px',
+  borderRadius: 4,
+  fontSize: 13,
+  lineHeight: 1.5,
+  whiteSpace: 'nowrap',
+  background: theme.lower(theme.background, 0.3),
+  border: `1px solid ${theme.mixer(0.25)}`,
+  color: theme.foreground,
+  boxShadow: '0 2px 10px rgba(0,0,0,.5)',
+}));
+
 const GlobeContainer = styled.div(themeStyles([{
   position: 'fixed',
   top: 0,
@@ -103,6 +121,10 @@ export default class Globe extends Component {
     this.curveRegistry = [];
     this.peerAddresses = null;
     this.peerPulses = [];
+    this.onMouseMove = this.onMouseMove.bind(this);
+    this.raycaster = new THREE.Raycaster();
+    this.mouse = new THREE.Vector2();
+    this.state = { hover: null };
   }
 
   /**
@@ -293,6 +315,15 @@ export default class Globe extends Component {
         },
         false
       );
+      context.canvas.addEventListener('mousemove', this.onMouseMove, false);
+      context.canvas.addEventListener(
+        'mouseleave',
+        () => {
+          this.mouseClient = null;
+          this.setState({ hover: null });
+        },
+        false
+      );
       this.threeRootElement.appendChild(renderer.domElement);
       window.addEventListener('resize', this.onWindowResize, false);
       this.resizeObserver = new ResizeObserver(this.onWindowResize);
@@ -471,6 +502,7 @@ export default class Globe extends Component {
         return {
           lat: GeoData.location.latitude,
           lng: GeoData.location.longitude,
+          peer: { type: peer.type, latency: peer.latency },
           params: {
             type: peer.type,
             outgoing: peer.outgoing,
@@ -483,18 +515,17 @@ export default class Globe extends Component {
       .filter(Boolean)
       .map((peer, i, array) => {
         ///Find out how many peers will be on pillar
-        let duplicateIndex = array
-          .map(
-            (internalPoint) =>
-              peer.lat === internalPoint.lat && peer.lng === internalPoint.lng
-          )
-          .filter((e) => e);
+        const here = array.filter(
+          (internalPoint) =>
+            peer.lat === internalPoint.lat && peer.lng === internalPoint.lng
+        );
 
         return {
           ...peer,
           params: {
             ...peer.params,
-            peerConnections: duplicateIndex.length,
+            peerConnections: here.length,
+            peers: here.map((internalPoint) => internalPoint.peer),
           },
         };
       })
@@ -510,6 +541,7 @@ export default class Globe extends Component {
         // if not an internal duplicate and already exists
         if (existIndex >= 0 && duplicateIndex === i &&
             this.pointRegistry[existIndex].params.peerConnections === peer.params.peerConnections) {
+          this.pointRegistry[existIndex].params.peers = peer.params.peers;
           return this.pointRegistry[existIndex];
         } else if (existIndex >= 0 && duplicateIndex === i) {
           //node count changed: rebuild the pillar with its new height
@@ -900,6 +932,9 @@ export default class Globe extends Component {
     // drawing so a frame never uses the previous container's camera sizing.
     if (this.props.modern) this.resizeGlobe();
     this.controls.update();
+    //the globe turns under a still mouse, so check the hover now and then
+    this.frameCount = (this.frameCount || 0) + 1;
+    if (this.mouseClient && this.frameCount % 10 === 0) this.updateHover();
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -909,11 +944,78 @@ export default class Globe extends Component {
    * @returns {JSX} JSX
    * @memberof Globe
    */
+  onMouseMove(event) {
+    this.mouseClient = { x: event.clientX, y: event.clientY };
+    this.updateHover();
+  }
+
+  updateHover() {
+    if (!this.camera || !this.allPoints || !this.mouseClient || !this.renderer) return;
+    const { x, y } = this.mouseClient;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = ((x - rect.left) / rect.width) * 2 - 1;
+    this.mouse.y = -((y - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    const hits = this.raycaster.intersectObjects(this.allPoints.children, true);
+    let point = null;
+    for (const hit of hits) {
+      for (let obj = hit.object; obj && !point; obj = obj.parent) {
+        point = this.pointRegistry.find((p) => p.pillar === obj) || null;
+      }
+      if (point) break;
+    }
+    if (!point) {
+      if (this.state.hover) this.setState({ hover: null });
+      return;
+    }
+    const hover = this.state.hover;
+    if (hover && hover.point === point && hover.x === x && hover.y === y) return;
+    this.setState({ hover: { x, y, point } });
+  }
+
   render() {
     return (
       <GlobeContainer>
         <div ref={(element) => (this.threeRootElement = element)} />
+        {this.state?.hover &&
+          createPortal(<NodeInfo {...this.state.hover} />, document.body)}
       </GlobeContainer>
     );
   }
+}
+
+function NodeInfo({ x, y, point }) {
+  const { params } = point;
+  const style = { left: x + 14, top: y + 14 };
+  if (params.type === 'SELF') {
+    return (
+      <NodeTooltip style={style}>
+        <div><strong>{__('Your wallet')}</strong></div>
+        {!!params.name && <div>{params.name}</div>}
+      </NodeTooltip>
+    );
+  }
+  const peers = params.peers || [];
+  const versions = [...new Set(peers.map((peer) => peer.type).filter(Boolean))];
+  const latencies = peers.map((peer) => peer.latency).filter((l) => l > 0 && l < 100000);
+  const latency = latencies.length
+    ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
+    : null;
+  return (
+    <NodeTooltip style={style}>
+      <div><strong>{params.name || __('Unknown location')}</strong></div>
+      <div>
+        {__('%{smart_count} node |||| %{smart_count} nodes', peers.length || params.peerConnections || 1)}
+        {' ('}
+        {params.outgoing ? __('outgoing') : __('incoming')}
+        {')'}
+      </div>
+      {versions.map((version) => (
+        <div key={version} className="dim">{version}</div>
+      ))}
+      {latency !== null && (
+        <div className="dim">{__('Latency %{ms} ms', { ms: latency })}</div>
+      )}
+    </NodeTooltip>
+  );
 }
