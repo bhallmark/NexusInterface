@@ -1853,3 +1853,24 @@ Send %{token},Send %{token},Send
 Transfer %{token} securely between accounts and addresses,Transfer %{token} securely between accounts and addresses,Send
 Nexus Core is still running,Nexus Core is still running,Settings.Core
 Close Nexus Core and try again.,Close Nexus Core and try again.,Settings.Core
+Logged out,Logged out,Header.UserDropdown
+Staking info is not available right now,Staking info is not available right now,Overview
+The amounts together are more than the available balance,The amounts together are more than the available balance,Send
+Save Theme File,Save Theme File,Settings.Style
+%{hours} h %{minutes} min,%{hours} h %{minutes} min,User.Staking
+less than a minute,less than a minute,User.Staking
+Type,Type,Transactions
+Transaction ID,Transaction ID,Transactions
+Contract,Contract,Transactions
+From,From,Transactions
+To,To,Transactions
+Name,Name,Transactions
+Token,Token,Transactions
+No transactions match your filters,No transactions match your filters,Transactions
+Clear filters,Clear filters,Transactions
+Please sign in before exporting transactions.,Please sign in before exporting transactions.,
+Transaction export cancelled.,Transaction export cancelled.,
+The active user changed. Please start the export again.,The active user changed. Please start the export again.,
+Invalid transaction response.,Invalid transaction response.,
+A transaction is missing its ID.,A transaction is missing its ID.,
+Transaction pagination did not advance. Please retry the export.,Transaction pagination did not advance. Please retry the export.,
