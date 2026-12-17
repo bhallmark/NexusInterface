@@ -27,7 +27,8 @@ export const semverRegex =
 /**
  * Regex to determine if a string appears to be a Nexus ID.
  */
-export const userIdRegex = /^[\da-f]+$/;
+//a genesis id is 64 hex characters, a shorter hex word is a username
+export const userIdRegex = /^[\da-fA-F]{64}$/;
 
 /**
  * Regex to determine if a string appears to be a Nexus Address.
