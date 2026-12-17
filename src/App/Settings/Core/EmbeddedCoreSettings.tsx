@@ -1,4 +1,5 @@
 import path from 'path';
+import { ipcRenderer } from 'electron';
 
 import Form from 'components/Form';
 import SettingsField from 'components/SettingsField';
@@ -425,6 +426,15 @@ async function resyncLiteMode() {
   if (confirmed) {
     updateSettings({ clearPeers: true });
     await stopCore();
+    //never delete the database under a core that is still running
+    if (await ipcRenderer.invoke('check-core-running')) {
+      openErrorDialog({
+        message: __('Nexus Core is still running'),
+        note: __('Close Nexus Core and try again.'),
+      });
+      await startCore();
+      return;
+    }
     const coreDataDir = store.get(settingAtoms.coreDataDir);
     const clientFolder = path.join(coreDataDir, 'client');
     try {
