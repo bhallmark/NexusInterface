@@ -11,7 +11,7 @@ import { accountsQuery, tokensQuery } from 'lib/user';
 import { openModal, showNotification } from 'lib/ui';
 import NewAccountModal from 'components/NewAccountModal';
 
-import { createTokenFee, createLocalNameFee } from 'lib/fees';
+import { createTokenFee, createGlobalNameFee } from 'lib/fees';
 import UT from 'lib/usageTracking';
 
 __ = __context('User.Tokens.NewToken');
@@ -25,9 +25,24 @@ const SubLabel = styled.span(({ theme }) => ({
 function FeeMessage() {
   const supply = useFieldValue('supply');
   const decimals = useFieldValue('decimals');
-  return __(`There is a %{tokenfee} NXS token creation fee, based on supply`, {
-    tokenfee: createTokenFee(supply, decimals),
-  });
+  const name = useFieldValue('name');
+  const tokenFee = createTokenFee(supply, decimals);
+  return (
+    <>
+      {__(`There is a %{tokenfee} NXS token creation fee, based on supply`, {
+        tokenfee: tokenFee,
+      })}
+      {!!String(name || '').trim() && (
+        <div className="mt0_4">
+          <strong>
+            {__('Total with the name: %{total} NXS', {
+              total: tokenFee + createGlobalNameFee,
+            })}
+          </strong>
+        </div>
+      )}
+    </>
+  );
 }
 
 const initialValues = {
@@ -125,8 +140,8 @@ export default function NewTokenModal() {
               <FormField connectLabel label={__('Token name')}>
                 <>
                   <SubLabel>
-                    {__('Name Creation Fee: %{tokenFee} NXS (Optional)', {
-                      tokenFee: createLocalNameFee,
+                    {__('A token name is a global name: %{tokenFee} NXS (Optional)', {
+                      tokenFee: createGlobalNameFee,
                     })}
                   </SubLabel>
                   <Form.TextField
