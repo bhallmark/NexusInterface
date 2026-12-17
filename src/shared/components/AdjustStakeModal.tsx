@@ -145,6 +145,7 @@ export default function AdjustStakeModal({
           <ControlledModal.Body>
             <Form
               name="adjust_stake"
+              keepDirtyOnReinitialize
               initialValues={getInitialValues(
                 initialStake,
                 pendingStake ?? currentStake

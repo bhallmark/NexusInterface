@@ -1,4 +1,5 @@
 import { confirm } from 'lib/dialog';
+import { formatNumber } from 'lib/intl';
 
 __ = __context('AdjustStake');
 
@@ -25,7 +26,7 @@ export async function confirmSmallStake(amount: number) {
       advice === 'tooSmall'
         ? __('Stake this small amount?')
         : __('Staking %{amount} NXS can be very slow', {
-            amount: Math.floor(amount).toLocaleString(),
+            amount: formatNumber(amount, 0),
           }),
     note:
       advice === 'tooSmall'
@@ -34,7 +35,7 @@ export async function confirmSmallStake(amount: number) {
           )
         : __(
             'Staked NXS are locked in your trust account until your stake produces a block. Below about %{practical} NXS that can take weeks or longer, and the coins earn nothing until then.',
-            { practical: stakePracticalFrom.toLocaleString() }
+            { practical: formatNumber(stakePracticalFrom, 0) }
           ),
     labelYes: __('Stake anyway'),
     labelNo: __('Cancel'),

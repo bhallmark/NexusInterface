@@ -1,8 +1,8 @@
 import { useAtomValue } from 'jotai';
 import { settingsAtom } from 'lib/settings';
 import { useCoreInfo, useCoreConnected } from 'lib/coreInfo';
-import { stakingActionAtom } from 'lib/staking';
-import { stakeInfoQuery, userStatusQuery, activeSessionIdAtom } from 'lib/session';
+import { stakingActionAtom, unstakePendingFor } from 'lib/staking';
+import { stakeInfoQuery, userStatusQuery, activeSessionIdAtom, userGenesisAtom } from 'lib/session';
 import { moduleLayout, modulePanel, moduleAction } from 'utils/moduleStyles';
 
 import styled from '@emotion/styled';
@@ -117,19 +117,23 @@ function Weight({ label, value, note }) {
 }
 
 export default function StakingDashboard({ onStart, onStop, onKeep }) {
-  const info = stakeInfoQuery.use() || {};
+  const rawInfo = stakeInfoQuery.use();
+  const info = rawInfo || {};
   const system = useCoreInfo();
   const settings = useAtomValue(settingsAtom);
   const status = userStatusQuery.use();
   const session = useAtomValue(activeSessionIdAtom);
   const action = useAtomValue(stakingActionAtom);
   const coreConnected = useCoreConnected();
-  const unstaking = !!settings.stopStakingAfterUnstake;
+  const genesis = useAtomValue(userGenesisAtom);
+  const unstaking = unstakePendingFor(settings.stopStakingAfterUnstake, genesis);
   const busy = !!action || !coreConnected;
-  const state = stakingStatus(info, system, settings, status);
+  //the core answers -70 (no trust account) as null
+  const state = rawInfo === null && system ? 'notrust' : stakingStatus(info, system, settings, status);
+  const waitingForGenesis = !!info.new && !!info.staking && info.balance > 0;
   const labels = {
     on: __('Staking is on'), off: __('Staking is off'), syncing: __('Waiting for synchronization'),
-    locked: __('Staking is locked'), hold: __('Stake is on hold'), offline: __('Core is disconnected'), unavailable: __('Staking data unavailable'),
+    locked: __('Staking is locked'), hold: __('Stake is on hold'), offline: __('Core is disconnected'), unavailable: __('Staking data unavailable'), notrust: __('No trust account'),
   };
   const descriptions = {
     on: info.pooled ? __('Your wallet is participating in pooled staking.') : __('Your wallet is participating in Nexus Proof of Stake.'),
@@ -138,6 +142,8 @@ export default function StakingDashboard({ onStart, onStop, onKeep }) {
     hold: __('The trust account must finish its holding period before it can stake.'),
     offline: __('Connect to your Core to see live staking data.'),
     unavailable: __('Waiting for staking information from your Core.'),
+    notrust: __('The core found no trust account for this user, so staking is not possible.'),
+    locked: __('Start staking asks for your PIN to unlock staking for this login.'),
   };
   const ready = !!system && typeof info.staking === 'boolean';
   const actionLabels = { starting: __('Starting...'), stopping: __('Stopping...'), unstaking: __('Requesting unstake...') };
@@ -153,9 +159,9 @@ export default function StakingDashboard({ onStart, onStop, onKeep }) {
         <Button skin={info.staking || (!info.stake && stakeSizeAdvice(info.balance || 0) === 'tooSmall') ? 'default' : 'primary'} disabled={!ready || busy} onClick={info.staking ? onStop : onStart}>{action ? __('Please wait...') : info.staking ? (unstaking ? __('Stop now') : __('Stop staking')) : __('Start staking')}</Button>
       </div>
       {unstaking && <div className={info.staking ? 'notice' : 'notice error'}>{info.staking
-        ? __('Unstaking: staking stops by itself after the next Trust transaction returns your stake')
+        ? (settings.manualDaemon ? __('Unstaking: your stake returns with the next Trust transaction, then restart the remote core without staking') : __('Unstaking: staking stops by itself after the next Trust transaction returns your stake'))
         : __('Unstake is pending, but it only completes while staking runs. Start staking to finish it')}</div>}
-      {info.new && <div className="notice">{__('New trust account: waiting for your first Genesis staking transaction. Keep the trust balance unchanged during the initial holding period.')}</div>}
+      {waitingForGenesis && <div className="notice">{__('New trust account: waiting for your first Genesis staking transaction. Keep the trust balance unchanged during the initial holding period.')}</div>}
     </section>
     {ready && !info.stake && !unstaking && <StakingGuide info={info} />}
     {!!info.onhold && <div className="notice">{__('Holding time remaining')}: {holdText(info.holdtime)}</div>}
@@ -163,7 +169,7 @@ export default function StakingDashboard({ onStart, onStop, onKeep }) {
       <Metric label={__('Stake amount')} value={number(info.stake)} unit="NXS" note={__('Locked in your trust account for staking.')} />
       <Metric label={__('Stake rate')} value={number(info.stakerate, 3)} unit="%" note={__('Current annual staking reward rate.')} />
       <Metric label={__('Trust score')} value={number(info.trust, 0)} note={__('Raw trust score reported by your trust account.')} />
-      <Metric label={__('Available balance')} value={number(info.balance)} unit="NXS" note={info.new ? __('Balance awaiting the initial staking transaction.') : __('Unstaked balance in your trust account.')} />
+      <Metric label={__('Available balance')} value={number(info.balance)} unit="NXS" note={waitingForGenesis ? __('Balance awaiting the initial staking transaction.') : __('Unstaked balance in your trust account.')} />
     </section>
     <div className="details">
       <section className="card"><h2><Icon icon={chartIcon} aria-hidden="true" />{__('Staking weights')}</h2><p>{__('Live nPoS indicators reported by your node.')}</p>
