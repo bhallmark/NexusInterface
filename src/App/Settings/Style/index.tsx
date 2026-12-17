@@ -69,10 +69,13 @@ export function overviewChoice(
   return display === 'miner' || settings.modernOverviewLayout === 'globe' ? 'globe' : 'map';
 }
 
-const setOverviewChoice = (choice: OverviewChoice) =>
+//the classic globe leaves the modern layout choice as it was
+const setOverviewChoice = (choice: OverviewChoice, modern: boolean) =>
   updateSettings(
-    choice === 'map' || choice === 'globe'
+    choice === 'map' || (choice === 'globe' && modern)
       ? { overviewDisplay: 'standard', modernOverviewLayout: choice }
+      : choice === 'globe'
+      ? { overviewDisplay: 'standard' }
       : { overviewDisplay: choice }
   );
 
@@ -138,7 +141,7 @@ export default function SettingsStyle() {
       >
         <Select className="preference-select" skin={modern ? 'filled-inverted' : 'underline'}
           value={choice}
-          onChange={setOverviewChoice}
+          onChange={(value: OverviewChoice) => setOverviewChoice(value, !!modern)}
           options={overviewChoices(!!modern)}
           style={modern ? undefined : { maxWidth: 260 }}
         />

@@ -3,7 +3,7 @@ import { coreConfigAtom } from 'lib/coreConfig';
 import { coreInfoQuery } from 'lib/coreInfo';
 import { Component } from 'react';
 import { createPortal } from 'react-dom';
-import { isIP } from 'net';
+import peerIP from 'utils/peerIP';
 import * as THREE from 'three';
 import { mapX } from './mapProjection';
 import styled from '@emotion/styled';
@@ -22,12 +22,6 @@ import themeStyles from 'utils/themeStyles';
 
 const MaxDisplayPoints = 64;
 
-// Accept IPv4, bare IPv6 and bracketed IPv6 endpoints without truncating IPv6.
-function peerIP(address) {
-  if (typeof address !== 'string') return '';
-  if (address.startsWith('[')) return address.slice(1, address.indexOf(']'));
-  return isIP(address) ? address : address.split(':')[0];
-}
 let peerSnapshot = null;
 let selfLocation = null;
 let selfLocationRequest = null;
@@ -36,12 +30,13 @@ let selfLocationRequest = null;
 async function findSelfLocation() {
   try {
     const info = await callAPI('system/get/info');
-    const geo = info?.address && geoip.get(String(info.address).split(':')[0]);
+    const geo = info?.address && geoip.get(peerIP(String(info.address)));
     if (geo?.location && Number.isFinite(geo.location.latitude) && Number.isFinite(geo.location.longitude)) {
-      return { lat: geo.location.latitude, lng: geo.location.longitude, name: geo.location.time_zone || geo.country?.names?.en };
+      return { lat: geo.location.latitude, lng: geo.location.longitude, name: geo.location.time_zone || geo.country?.names?.en, fromCore: true };
     }
   } catch (err) {}
-  const response = await fetch('http://ip-api.com/json/?fields=450');
+  const response = await fetch('http://ip-api.com/json/?fields=450', { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error('Self location unavailable');
   const data = await response.json();
   const lat = parseFloat(data.lat), lng = parseFloat(data.lon);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error('Self location unavailable');
@@ -589,7 +584,8 @@ export default class Globe extends Component {
       if (!selfLocation && !selfLocationRequest) {
         selfLocationRequest = findSelfLocation()
           .then((data) => {
-            selfLocation = data;
+            //the web fallback is asked again next time, the core may be ready by then
+            if (data.fromCore) selfLocation = data;
             return data;
           })
           .finally(() => { selfLocationRequest = null; });
