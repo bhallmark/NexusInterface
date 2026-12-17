@@ -88,7 +88,7 @@ const Dashboard = styled.div(({ theme }) => ({
   '@media (max-width: 520px)': { '.card': { padding: 16 }, '.metrics': { gridTemplateColumns: 'minmax(0, 1fr)' }, '.status': { fontSize: 17 }, '.rank-grid': { gridTemplateColumns: 'minmax(0, 1fr)' } },
 }));
 
-const number = (value, digits = 2) => finite(value) ? formatNumber(value, digits) : '—';
+const number = (value, digits = 2) => finite(value) ? formatNumber(value, digits) : '-';
 
 function Metric({ label, value, unit, note }) {
   return <div className="card"><span className="label">{label}</span><strong className="metric-value">{value}<span className="unit">{unit}</span></strong><p>{note}</p></div>;
@@ -158,7 +158,7 @@ export default function StakingDashboard({ onStart, onStop, onKeep }) {
       <section className="card stake-management"><h2><Icon icon={settingsIcon} aria-hidden="true" />{__('Stake management')}</h2>
         <div className="balance-row"><span>{__('Locked stake')}</span><strong>{number(info.stake, 6)} NXS</strong></div>
         <div className="balance-row"><span>{__('Available in trust')}</span><strong>{number(info.balance, 6)} NXS</strong></div>
-        <div className="balance-row"><span>{__('Pending adjustment')}</span><strong>{info.change ? `${info.amount > 0 ? '+' : ''}${number(info.amount, 6)} NXS` : ready ? __('None') : '—'}</strong></div>
+        <div className="balance-row"><span>{__('Pending adjustment')}</span><strong>{info.change ? `${info.amount > 0 ? '+' : ''}${number(info.amount, 6)} NXS` : ready ? __('None') : '-'}</strong></div>
         {!!info.change && <p>{__('Applied when your next Trust transaction is minted.')}
           {finite(info.requested) && <><br />{__('Requested at')}: {formatDateTime(info.requested * 1000)}</>}
           {!!info.expires && <><br />{__('Expires at')}: {formatDateTime(info.expires * 1000)}</>}

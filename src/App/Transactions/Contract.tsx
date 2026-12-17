@@ -383,7 +383,7 @@ const contractContent = (contract: any) => {
 
 export function compactContractContent(contract) {
   if (['CREDIT', 'DEBIT', 'LEGACY'].includes(contract.OP)) {
-    return <>{contract.OP === 'CREDIT' ? creditFrom(contract) : <Register {...contract.from} />} {'\u2192'} <Register {...contract.to} /></>;
+    return <>{contract.OP === 'CREDIT' ? creditFrom(contract) : <Register {...contract.from} />} {'\u203a'} <Register {...contract.to} /></>;
   }
   if (contract.OP === 'CREATE') {
     return <Register name={contract.name} address={contract.address} />;

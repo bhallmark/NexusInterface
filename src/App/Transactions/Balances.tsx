@@ -102,7 +102,7 @@ export default function Balances() {
       <div className="cards">{[
         [__('Total Balance'), total], [__('Available'), nxsBalances?.available],
         [__('Staked'), nxsBalances?.stake], [__('Pending'), pending],
-      ].map(([label, value]) => <div className="card" key={label}><div className="label">{label}</div><div className="value">{value == null ? '\u2014' : `${formatNumber(value, 6)} NXS`}</div></div>)}</div>
+      ].map(([label, value]) => <div className="card" key={label}><div className="label">{label}</div><div className="value">{value == null ? '-' : `${formatNumber(value, 6)} NXS`}</div></div>)}</div>
       {(!!pending || !!tokenBalances?.length) && <details>
         <summary>{__('Balance breakdown')}</summary>
         {!!nxsBalances && <div className="breakdown"><span>{__('Unclaimed')}: {formatNumber(nxsBalances.unclaimed, 6)} NXS</span><span>{__('Unconfirmed')}: {formatNumber(nxsBalances.unconfirmed, 6)} NXS</span><span>{__('Immature')}: {formatNumber(nxsBalances.immature, 6)} NXS</span></div>}

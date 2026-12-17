@@ -157,7 +157,7 @@ export default function ModernHistory({ transactions, status, page, lastPage }) 
             <td className="date"><Button skin="hyperlink" title={__('View transaction details')} onClick={(event) => { event.stopPropagation(); openModal(TransactionDetailsModal, { txid: tx.txid }); }}>{formatDateTime(tx.timestamp * 1000, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })}</Button></td>
             <td className="activity"><div className="activity-content"><Icon icon={activity.icon} aria-hidden="true" /><Button skin="hyperlink" onClick={(event) => { event.stopPropagation(); open(); }}>{activity.label}</Button></div></td>
             <td className="details">{contract ? compactContractContent(contract) : tx.type}</td>
-            <td className={`amount ${sign === '+' ? 'positive' : sign === '-' ? 'negative' : ''}`}>{contract?.amount != null ? <>{sign}{formatNumber(contract.amount)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '\u2014'}</td>
+            <td className={`amount ${sign === '+' ? 'positive' : sign === '-' ? 'negative' : ''}`}>{contract?.amount != null ? <>{sign}{formatNumber(contract.amount)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '-'}</td>
             <td className="status-cell"><span className={`status-badge ${confirmed ? 'confirmed' : 'pending'}`}><Icon icon={confirmed ? checkIcon : historyIcon} aria-hidden="true" />{confirmed ? __('Confirmed') : __('Pending')}</span></td>
           </tr>;
         })}</tbody>

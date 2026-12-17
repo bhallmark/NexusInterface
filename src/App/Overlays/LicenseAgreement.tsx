@@ -99,7 +99,7 @@ export default function LicenseAgreement() {
           <p>By selecting Accept and continue, you confirm that you have read and accept this agreement.</p>
           <AcceptButton skin="filled-primary" onClick={acceptAgreement}>
             Accept and continue
-            <span aria-hidden="true" style={{ marginLeft: 16 }}>→</span>
+            <span aria-hidden="true" style={{ marginLeft: 16 }}>&rsaquo;</span>
           </AcceptButton>
         </Footer>
       </Panel>

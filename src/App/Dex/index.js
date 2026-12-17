@@ -202,7 +202,7 @@ function DexContent() {
       const params = validateOrder({ amount, price, from, to, quote, side });
       // The core market is NXS/token: buying the token places an NXS ask.
       transact(`market/create/${side === 'buy' ? 'ask' : 'bid'}`, params,
-        `${side === 'buy' ? `${__('Buy')} ${symbol}` : `${__('Sell')} ${symbol}`} — ${__('Spend')} ${amount} ${side === 'buy' ? 'NXS' : symbol}; ${__('price')} ${price} ${symbol}/NXS. ${__('From')}: ${from.address}. ${__('To')}: ${to.address}.`);
+        `${side === 'buy' ? `${__('Buy')} ${symbol}` : `${__('Sell')} ${symbol}`}. ${__('Spend')} ${amount} ${side === 'buy' ? 'NXS' : symbol}; ${__('price')} ${price} ${symbol}/NXS. ${__('From')}: ${from.address}. ${__('To')}: ${to.address}.`);
     } catch (e) { setError(e.message); }
   }
 
@@ -225,12 +225,12 @@ function DexContent() {
         const date = Number(o.timestamp) * 1000;
         return <tr key={`${o.txid}-${i}`} title={o.txid}>
           <td data-label={__('Pair')}>NXS / {symbol}</td>
-          <td data-label={__('Side')} className={level?.ask ? 'ask' : 'bid'}>{level ? (level.ask ? __('Buy') : __('Sell')) : '\u2014'}</td>
+          <td data-label={__('Side')} className={level?.ask ? 'ask' : 'bid'}>{level ? (level.ask ? __('Buy') : __('Sell')) : '-'}</td>
           <td data-label={`${__('Amount')} (NXS)`}>{bookNumber(level?.size, 4)}</td>
           <td data-label={`${__('Filled')} (NXS)`}>{completed ? `${bookNumber(level?.size, 4)} (100%)` : '0.0000 (0%)'}</td>
           <td data-label={`${__('Price')} (${symbol})`}>{bookNumber(level?.price, 6)}</td>
           <td data-label={__('Status')}><span className={`order-status ${completed ? 'filled' : ''}`}>{completed ? __('Filled') : __('Open')}</span></td>
-          <td data-label={__('Order time')}>{date > 0 && Number.isFinite(date) ? <><span className="order-date">{new Date(date).toLocaleDateString()}</span><span className="order-date">{new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })}</span></> : '\u2014'}</td>
+          <td data-label={__('Order time')}>{date > 0 && Number.isFinite(date) ? <><span className="order-date">{new Date(date).toLocaleDateString()}</span><span className="order-date">{new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })}</span></> : '-'}</td>
           <td data-label={__('Action')}>{!completed && <button type="button" className="order-cancel" title={__('Cancel order')} aria-label={`${__('Cancel order')} ${o.txid}`} disabled={busy || !!feedError || !o.txid} onClick={() => transact('market/cancel/order', { txid: o.txid }, `${__('Cancel order')} ${o.txid}?`)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" /></svg></button>}</td>
         </tr>;
       })}</tbody>
@@ -249,8 +249,8 @@ function DexContent() {
         // An executed ask is a taker buy; an executed bid is a taker sell.
         const direction = level ? (level.ask ? 'ask' : 'bid') : '';
         return <tr key={`${o.txid}-${i}`} title={validDate ? `${new Date(date).toLocaleString()} ? ${o.txid}` : o.txid}>
-          <td><span className={`trade-dot ${direction}`} aria-hidden="true" />{validDate ? new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '\u2014'}</td>
-          <td className={direction} title={__('Side of the trader filling the order')}>{level ? (level.ask ? __('Sell') : __('Buy')) : '\u2014'}</td>
+          <td><span className={`trade-dot ${direction}`} aria-hidden="true" />{validDate ? new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '-'}</td>
+          <td className={direction} title={__('Side of the trader filling the order')}>{level ? (level.ask ? __('Sell') : __('Buy')) : '-'}</td>
           <td className={direction}>{bookNumber(level?.price, 6)}</td>
           <td>{bookNumber(level?.size, 2)}</td>
         </tr>;
@@ -260,12 +260,12 @@ function DexContent() {
       <tbody>{rows.map((o, i) => {
         const level = orderLevel(o);
         const date = Number(o.timestamp) * 1000;
-        return <tr key={`${o.txid}-${i}`} title={o.txid}><td>{date > 0 && Number.isFinite(date) ? new Date(date).toLocaleString() : '\u2014'}</td><td className={level?.ask ? 'ask' : 'bid'}>{number(level?.price)}</td><td>{number(level?.size)}</td><td className={level?.ask ? 'ask' : 'bid'}>{level?.ask ? __('Ask') : __('Bid')}</td></tr>;
+        return <tr key={`${o.txid}-${i}`} title={o.txid}><td>{date > 0 && Number.isFinite(date) ? new Date(date).toLocaleString() : '-'}</td><td className={level?.ask ? 'ask' : 'bid'}>{number(level?.price)}</td><td>{number(level?.size)}</td><td className={level?.ask ? 'ask' : 'bid'}>{level?.ask ? __('Ask') : __('Bid')}</td></tr>;
       })}</tbody></table></div>;
   }
 
   const bookNumber = (value, decimals) => Number.isFinite(value)
-    ? value.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : '\u2014';
+    ? value.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : '-';
 
   function bookRows(levels) {
     const maximum = Math.max(1, ...book.asks.slice(0, 5).map((l) => l.size), ...book.bids.slice(0, 5).map((l) => l.size));
@@ -282,7 +282,7 @@ function DexContent() {
     });
   }
 
-  let receive = '\u2014';
+  let receive = '-';
   try {
     const decimals = Number((side === 'buy' ? to : from)?.decimals);
     receive = estimateReceive(amount, price, decimals, side);
@@ -320,8 +320,8 @@ function DexContent() {
         <div className="metric"><small>{__('Best bid')}</small><strong className="best-bid">{number(book.bid)}</strong></div>
         <div className="metric"><small>{__('Best ask')}</small><strong className="ask">{number(book.ask)}</strong></div>
         <div className="metric" title={__('Spread as a percentage of the bid/ask midpoint')}><small>{__('Spread')}</small><strong className="metric-spread"><span>{number(book.spread)}</span>{spreadPercent != null && <> <span>({spreadPercent.toFixed(2)}%)</span></>}</strong></div>
-        <div className="metric" title={__('24-hour volume is unavailable: the core does not provide a complete feed with execution times.')}><small>{__('24h volume')}</small><strong>{'\u2014'}</strong></div>
-        <div className="metric" title={__('Your open orders in this market')}><small>{__('Open orders')}</small><strong>{updated ? mine.length : '\u2014'}</strong></div>
+        <div className="metric" title={__('24-hour volume is unavailable: the core does not provide a complete feed with execution times.')}><small>{__('24h volume')}</small><strong>{'-'}</strong></div>
+        <div className="metric" title={__('Your open orders in this market')}><small>{__('Open orders')}</small><strong>{updated ? mine.length : '-'}</strong></div>
       </div>
     </section>
     <div className="exchange"><div className="workspace">
@@ -349,8 +349,8 @@ function DexContent() {
             <Button type="button" onClick={() => openModal(NewAccountModal, { tokenName: 'NXS' })}>{__('Create NXS account')}</Button>
           </div>}
           {quote && from && Number(from.balance) <= 0 && <small role="status">{__('Fund the selected sending account before placing an order.')}</small>}
-          <div className="balance"><span>{__('Available to spend')}</span><span>{from ? `${from.balance} ${side === 'buy' ? 'NXS' : symbol}` : '\u2014'}</span></div>
-          <label>{__('Pay from')}<select required value={from?.address || ''} onChange={(e) => setFrom(e.target.value)}><option value="">{__('Select account')}</option>{accounts.filter((a) => String(a.token) === fromToken).map((a) => <option key={a.address} value={a.address}>{a.name || a.address} &mdash; {a.balance}</option>)}</select></label>
+          <div className="balance"><span>{__('Available to spend')}</span><span>{from ? `${from.balance} ${side === 'buy' ? 'NXS' : symbol}` : '-'}</span></div>
+          <label>{__('Pay from')}<select required value={from?.address || ''} onChange={(e) => setFrom(e.target.value)}><option value="">{__('Select account')}</option>{accounts.filter((a) => String(a.token) === fromToken).map((a) => <option key={a.address} value={a.address}>{a.name || a.address} ({a.balance} {side === 'buy' ? 'NXS' : symbol})</option>)}</select></label>
           <label>{__('Receive into')}<select required value={to?.address || ''} onChange={(e) => setTo(e.target.value)}><option value="">{__('Select account')}</option>{accounts.filter((a) => String(a.token) === toToken).map((a) => <option key={a.address} value={a.address}>{a.name || a.address}</option>)}</select></label>
           <label>{__('Amount to spend')} ({side === 'buy' ? 'NXS' : symbol || __('token')})<div className="amount-control"><input required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" /><button type="button" disabled={!from} onClick={() => setAmount(String(from.balance))}>{__('MAX')}</button></div></label>
           <label>{__('Limit price')} ({symbol || __('token')} / NXS)<input required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0.00" /></label>

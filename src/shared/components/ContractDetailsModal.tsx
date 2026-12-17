@@ -64,7 +64,7 @@ const Actions = styled.div({
 
 function DetailFields({ entries }) {
   return <Fields>{entries.map(([key, value]) => (
-    <div key={key}><dt>{translateKey(key)}</dt><dd>{value == null ? '\u2014' : displayValue(value, key)}</dd></div>
+    <div key={key}><dt>{translateKey(key)}</dt><dd>{value == null ? '-' : displayValue(value, key)}</dd></div>
   ))}</Fields>;
 }
 

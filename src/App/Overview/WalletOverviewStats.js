@@ -30,7 +30,7 @@ export function AccountCountStat() {
   const accounts = accountsQuery.use();
   const loggedIn = useAtomValue(loggedInAtom);
   return <Stat label={__('Wallet accounts')} icon={walletIcon} linkTo="/Wallets">
-    {loggedIn && Array.isArray(accounts) ? formatNumber(accounts.length, 0) : '—'}
+    {loggedIn && Array.isArray(accounts) ? formatNumber(accounts.length, 0) : '-'}
   </Stat>;
 }
 
@@ -38,7 +38,7 @@ export function ContactCountStat() {
   const contacts = useAtomValue(addressBookAtom);
   const loggedIn = useAtomValue(loggedInAtom);
   return <Stat label={__('Saved contacts')} icon={contactsIcon} linkTo="/AddressBook">
-    {loggedIn && contacts ? formatNumber(Object.keys(contacts).length, 0) : '—'}
+    {loggedIn && contacts ? formatNumber(Object.keys(contacts).length, 0) : '-'}
   </Stat>;
 }
 
@@ -68,6 +68,6 @@ export function TokenCountStat() {
   const held = tokens?.filter(token => (token.balance ?? token.available ?? 0) > 0);
   return <Stat label={__('Tokens held')} icon={tokenIcon} linkTo="/Wallets"
     tooltip={__('Number of custom tokens with a positive balance, excluding NXS.')}>
-    {loggedIn && !hidden && held ? formatNumber(held.length, 0) : '\u2014'}
+    {loggedIn && !hidden && held ? formatNumber(held.length, 0) : '-'}
   </Stat>;
 }

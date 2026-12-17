@@ -87,12 +87,12 @@ export default function TransactionDetailsModal({ txid }) {
           <ControlledModal.Body>
             {transaction ? <>
               <Summary>
-                <div><dt>{__('Confirmations')}</dt><dd>{transaction.confirmations ?? '\u2014'}</dd></div>
-                <div><dt>{__('Type')}</dt><dd>{transaction.type ?? '\u2014'}</dd></div>
-                <div><dt>{__('Sequence')}</dt><dd>{transaction.sequence ?? '\u2014'}</dd></div>
+                <div><dt>{__('Confirmations')}</dt><dd>{transaction.confirmations ?? '-'}</dd></div>
+                <div><dt>{__('Type')}</dt><dd>{transaction.type ?? '-'}</dd></div>
+                <div><dt>{__('Sequence')}</dt><dd>{transaction.sequence ?? '-'}</dd></div>
               </Summary>
               <Details>
-                <div><dt>{__('Time')}</dt><dd>{transaction.timestamp != null ? formatDateTime(transaction.timestamp * 1000, timeFormatOptions) : '\u2014'}</dd></div>
+                <div><dt>{__('Time')}</dt><dd>{transaction.timestamp != null ? formatDateTime(transaction.timestamp * 1000, timeFormatOptions) : '-'}</dd></div>
                 <div className="transaction-id">
                   <dt className="id-heading">
                     <span>{__('Transaction ID')}</span>
@@ -101,7 +101,7 @@ export default function TransactionDetailsModal({ txid }) {
                       setCopied(true);
                     }}><span aria-live="polite">{copied ? __('Copied') : __('Copy ID')}</span></Button>}
                   </dt>
-                  <dd><code>{transactionId || '\u2014'}</code></dd>
+                  <dd><code>{transactionId || '-'}</code></dd>
                 </div>
               </Details>
             </> : failed ? <p role="alert">{__('Error loading transaction')}</p> : (

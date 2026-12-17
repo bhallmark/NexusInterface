@@ -3,7 +3,7 @@ import { useTheme } from '@emotion/react';
 import { candlePoints, depthPoints } from './marketData';
 
 __ = __context('DEX');
-export const number = (n) => n == null || !Number.isFinite(n) ? '\u2014' : n.toLocaleString(undefined, { maximumSignificantDigits: 8 });
+export const number = (n) => n == null || !Number.isFinite(n) ? '-' : n.toLocaleString(undefined, { maximumSignificantDigits: 8 });
 
 const buyColor = '#32cf8a';
 const sellColor = '#f16675';
@@ -99,14 +99,14 @@ export default function MarketCharts({ book, history, symbol, noTrades = false }
   const last = visible[visible.length - 1];
   const change = last ? last.close - last.open : null;
   const interval = intervalLabel(minutes);
-  const price = (v) => v == null ? '\u2014' : v.toFixed(4);
+  const price = (v) => v == null ? '-' : v.toFixed(4);
   const chartBlue = theme.primary;
   return <section ref={panelRef} style={expanded ? expandedBounds : undefined} className={`chart-panel ${expanded ? 'chart-expanded' : ''}`}>
     <div className="panel-heading chart-toolbar"><div className="segments" aria-label={__('Chart type')}>
       {[['price', __('Chart')], ['depth', __('Depth')]].map(([value, title]) => <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}><ChartIcon type={value} />{title}</button>)}
     </div></div>
     <div className="candle-toolbar">
-      <div className="candle-quote"><strong>NXS / {symbol || '\u2014'}{tab === 'price' && ` \u00b7 ${interval}`}</strong>{tab === 'price' && <div className="ohlc" aria-label={__('Latest candle')}><span>O<b>{price(last?.open)}</b></span><span>H<b>{price(last?.high)}</b></span><span>L<b>{price(last?.low)}</b></span><span>C<b>{price(last?.close)}</b></span><span className={change >= 0 ? 'bid' : 'ask'}>{change == null ? '\u2014' : `${change >= 0 ? '+' : ''}${price(change)} (${last.open ? (change / last.open * 100).toFixed(2) : '0.00'}%)`}</span></div>}</div>
+      <div className="candle-quote"><strong>NXS / {symbol || '-'}{tab === 'price' && ` \u00b7 ${interval}`}</strong>{tab === 'price' && <div className="ohlc" aria-label={__('Latest candle')}><span>O<b>{price(last?.open)}</b></span><span>H<b>{price(last?.high)}</b></span><span>L<b>{price(last?.low)}</b></span><span>C<b>{price(last?.close)}</b></span><span className={change >= 0 ? 'bid' : 'ask'}>{change == null ? '-' : `${change >= 0 ? '+' : ''}${price(change)} (${last.open ? (change / last.open * 100).toFixed(2) : '0.00'}%)`}</span></div>}</div>
       <div className="candle-controls">{tab === 'price' && <><div className="segments candle-intervals" aria-label={__('Candle interval')}>{[1, 5, 15, 60, 240, 1440].map((m) => <button key={m} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)}>{intervalLabel(m)}</button>)}</div><div className="segments candle-modes" aria-label={__('Chart style')}><button type="button" title={__('Candlesticks')} aria-label={__('Candlesticks')} aria-pressed={mode === 'candles'} onClick={() => setMode('candles')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M7 2v5m0 10v5M17 2v3m0 10v7" /><path d="M4 7h6v10H4zM14 5h6v10h-6z" /></svg></button><button type="button" title={__('Line chart')} aria-label={__('Line chart')} aria-pressed={mode === 'line'} onClick={() => setMode('line')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m2 19 6-7 5 3 9-12M17 3h5v5" /></svg></button></div></>}<button type="button" className="chart-expand" aria-label={expanded ? __('Restore chart') : __('Expand chart')} title={expanded ? __('Restore chart') : __('Expand chart')} aria-pressed={expanded} onClick={() => setExpanded(!expanded)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M3 3l6 6m6 6 6 6M21 3l-6 6M9 15l-6 6" /></svg></button></div>
     </div>
     {tab === 'price' ? <Plot noTrades={noTrades} key={`${minutes}-${mode}`} time dateScale={minutes === 1440 || minutes === 'month'} monthly={minutes === 'month'} filled={false} candles={mode === 'candles'} label={__('Observed midpoint OHLC chart')} series={[{ label: __('Midpoint'), color: chartBlue, points: visible }]} />

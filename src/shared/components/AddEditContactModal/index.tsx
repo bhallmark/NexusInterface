@@ -96,7 +96,7 @@ const validPhone = (value) =>
 
 const validatePhone = (value) =>
   value?.trim() && !validPhone(value.trim())
-    ? __('Enter a valid phone number with 7–15 digits, optionally starting with + and a country code.')
+    ? __('Enter a valid phone number with 7 to 15 digits, optionally starting with + and a country code.')
     : undefined;
 
 const formatEmail = (value) => value?.trim() || '';

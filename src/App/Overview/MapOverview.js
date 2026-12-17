@@ -166,7 +166,7 @@ export default function MapOverview({ children }) {
     return () => clearInterval(timer);
   }, [connected, count]);
   const nxs = preview.balances?.find(balance => balance.token === '0');
-  const amount = value => settings.hideOverviewBalances || !loggedIn || value == null ? '—' : formatNumber(value);
+  const amount = value => settings.hideOverviewBalances || !loggedIn || value == null ? '-' : formatNumber(value);
   const total = nxs ? (nxs.available || 0) + (nxs.stake || 0) : undefined;
   const syncProgress = info?.syncing?.progress;
   const syncLabel = !connected ? __('Offline') : synchronized ? __('Synchronized') : `${__('Synchronizing')}${syncProgress != null ? ` ${syncProgress}%` : ''}`;
@@ -185,7 +185,7 @@ export default function MapOverview({ children }) {
       <section className="card balance"><Icon icon={walletIcon} /><div><h2>{__('Total balance')}</h2><strong>{amount(total)} <em>NXS</em></strong></div></section>
       <section className="card"><Icon icon={lockIcon} /><div><h2>{__('Login Status')}</h2><strong>{loggedIn ? __('Signed in') : __('Signed out')}</strong></div></section>
       <section className="card"><Icon className={connected && !synchronized ? 'syncing' : undefined} icon={synchronized && connected ? checkIcon : syncingIcon} /><div><h2>{__('Blockchain sync')}</h2><strong>{syncLabel}</strong></div></section>
-      <section className="card"><Icon icon={peersIcon} /><div><h2>{__('Network peers')}</h2><strong>{count != null ? __('%{count} Connected', { count }) : '—'}</strong></div></section>
+      <section className="card"><Icon icon={peersIcon} /><div><h2>{__('Network peers')}</h2><strong>{count != null ? __('%{count} Connected', { count }) : '-'}</strong></div></section>
     </div>
     <div className="main">
       <section className="panel map-panel"><Heading icon={peersIcon} title={__('Global peer network')}><div className="legend"><span>{__('Connected nodes')}</span><span className="live">{count > 0 ? __('● LIVE') : __('OFFLINE')}</span></div></Heading><div className="map-canvas">{children}</div></section>
@@ -197,7 +197,7 @@ export default function MapOverview({ children }) {
         </nav></section>
         <section className="panel network-health"><Heading icon={peersIcon} title={__('Network health')} /><dl className="facts">
           <div className="fact"><dt>{__('Core connection')}</dt><dd>{connected ? __('Connected') : __('Offline')}</dd></div>
-          <div className="fact"><dt>{__('Last block')}</dt><dd>{info?.blocks != null ? formatNumber(info.blocks, 0) : '—'}</dd></div>
+          <div className="fact"><dt>{__('Last block')}</dt><dd>{info?.blocks != null ? formatNumber(info.blocks, 0) : '-'}</dd></div>
         </dl><div className="trend"><small>{__('Peer stability')}</small>{hasPeerData && <svg viewBox="0 0 280 36" preserveAspectRatio="none" role="img" aria-label={__('Peer stability')}><polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>}</div></section>
       </aside>
     </div>
@@ -208,8 +208,8 @@ export default function MapOverview({ children }) {
           const sign = contract ? getDeltaSign(contract) : '';
           const label = sign === '+' ? __('Received') : sign === '-' ? __('Sent') : contract?.OP || tx.type || __('Transaction');
           return <tr key={tx.txid}><td><button onClick={() => openModal(TransactionDetailsModal, { txid: tx.txid })}><Icon icon={sign === '+' ? receiveIcon : sendIcon} /><span>{label}<small>{tx.txid?.slice(0, 10)}…{tx.txid?.slice(-6)}</small></span></button></td>
-            <td className={`amount ${sign === '+' ? 'incoming' : ''}`}>{settings.hideOverviewBalances ? '—' : contract?.amount != null ? <>{sign}{formatNumber(contract.amount)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '—'}</td>
-            <td className="date">{tx.timestamp ? formatDateTime(tx.timestamp * 1000, { month: 'short', day: '2-digit' }) : '—'}</td></tr>;
+            <td className={`amount ${sign === '+' ? 'incoming' : ''}`}>{settings.hideOverviewBalances ? '-' : contract?.amount != null ? <>{sign}{formatNumber(contract.amount)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '-'}</td>
+            <td className="date">{tx.timestamp ? formatDateTime(tx.timestamp * 1000, { month: 'short', day: '2-digit' }) : '-'}</td></tr>;
         })}</tbody></table>}
       </section>
       <section className="panel"><Heading icon={walletIcon} title={__('Wallet insights')} /><dl className="facts">
