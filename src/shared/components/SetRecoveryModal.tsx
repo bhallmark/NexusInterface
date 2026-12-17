@@ -105,7 +105,7 @@ export default function SetRecoveryModal() {
                       password,
                       pin,
                       recovery: hasRecoveryPhrase ? phrase : undefined,
-                      new_recovery: newPhrase,
+                      new_recovery: phraseWords(newPhrase),
                     });
                   }
                   return undefined;
@@ -281,7 +281,7 @@ function ConfirmRecoveryDialog({ phrase, onConfirm, ...rest }) {
                 type="submit"
                 skin={modern ? 'filled-primary' : 'primary'}
                 onClick={() => {
-                  if (inputValue !== phrase) {
+                  if (phraseWords(inputValue) !== phraseWords(phrase)) {
                     openErrorDialog({
                       message: __(
                         "Recovery phrase confirmation doesn't match!"
@@ -306,6 +306,9 @@ function ConfirmRecoveryDialog({ phrase, onConfirm, ...rest }) {
     </ControlledModal>
   );
 }
+
+//single spaces between words, extra spaces or a new line from pasting are dropped
+const phraseWords = (text: string) => String(text || '').trim().split(/\s+/).join(' ');
 
 async function confirmRecovery(phrase: string) {
   return new Promise((resolve) => {
