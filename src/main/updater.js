@@ -47,10 +47,9 @@ export function initializeUpdater(settings) {
 }
 
 export function setAllowPrerelease(value) {
-  autoUpdater.allowPrerelease = !!value;
-  if (value) {
-    autoUpdater.checkForUpdates();
-  }
+  //a pre-release build stays on its own channel, the next scheduled check uses the new value
+  const currentChannel = semver.parse(APP_VERSION).prerelease[0] || null;
+  autoUpdater.allowPrerelease = !!value || !!currentChannel;
 }
 
 //Mark updater to now use alpha ( this is for testnet -> alpha(mainnet))

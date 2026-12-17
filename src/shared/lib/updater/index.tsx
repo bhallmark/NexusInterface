@@ -66,7 +66,7 @@ async function findNewerGithubRelease() {
 /**
  * Start automatically checking for updates by interval
  */
-export async function checkForUpdates() {
+export async function checkForUpdates({ manual = false } = {}) {
   const checkGithubManually = !fs.existsSync(
     path.join(assetsParentDir, 'app-update.yml')
   );
@@ -95,7 +95,7 @@ export async function checkForUpdates() {
           }
         }
 
-        if (!updateAvailable) {
+        if (!updateAvailable && manual) {
           showNotification(__('There are currently no updates available'));
         }
       })(),
@@ -109,7 +109,7 @@ export async function checkForUpdates() {
     const { autoUpdate } = store.get(settingsAtom);
     if (autoUpdate) {
       clearTimeout(timerId);
-      timerId = setTimeout(checkForUpdates, autoUpdateInterval);
+      timerId = setTimeout(() => checkForUpdates(), autoUpdateInterval);
     }
   }
 }
@@ -178,7 +178,10 @@ export function prepareUpdater() {
     if (!lastCheckForUpdates || timeFromLastCheck > autoUpdateInterval) {
       checkForUpdates();
     } else {
-      setTimeout(checkForUpdates, autoUpdateInterval - timeFromLastCheck);
+      timerId = setTimeout(
+        () => checkForUpdates(),
+        autoUpdateInterval - timeFromLastCheck
+      );
     }
   }
 }

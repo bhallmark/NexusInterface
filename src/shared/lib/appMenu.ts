@@ -245,7 +245,7 @@ const menuItems = preprocess({
     label: __('Check for Updates...'),
     enabled: true,
     click: async () => {
-      await checkForUpdates();
+      await checkForUpdates({ manual: true });
     },
   },
   updaterChecking: {
