@@ -9,6 +9,31 @@ import { readJson, writeJson } from 'utils/json';
 
 const fileName = 'addressbook.json';
 const filePath = path.join(walletDataDir, fileName);
+export const addressBookBackupDir = path.join(walletDataDir, 'addressbook-backups');
+const keptBackups = 30;
+
+//one copy a day of the book as it was before the first change that day
+function dailyBackup() {
+  try {
+    if (!fs.existsSync(filePath)) return;
+    const json = readJson(filePath);
+    if (!json?.addressBook || !Object.keys(json.addressBook).length) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const target = path.join(addressBookBackupDir, `addressbook-${day}.json`);
+    if (fs.existsSync(target)) return;
+    fs.mkdirSync(addressBookBackupDir, { recursive: true });
+    fs.copyFileSync(filePath, target);
+    const old = fs
+      .readdirSync(addressBookBackupDir)
+      .filter((f) => /^addressbook-\d{4}-\d{2}-\d{2}\.json$/.test(f))
+      .sort()
+      .reverse()
+      .slice(keptBackups);
+    old.forEach((f) => fs.rmSync(path.join(addressBookBackupDir, f), { force: true }));
+  } catch (err) {
+    console.error('Address Book backup error: ', err);
+  }
+}
 
 const contactSchema = z.object({
   name: z.string(),
@@ -82,6 +107,7 @@ function backUpAddressBookFile() {
 }
 
 function saveAddressBookToFile(addressBook: AddressBook) {
+  dailyBackup();
   return writeJson(filePath, { addressBook });
 }
 

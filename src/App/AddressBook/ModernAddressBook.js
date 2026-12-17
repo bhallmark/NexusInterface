@@ -24,7 +24,7 @@ import { formatDateTime } from 'lib/intl';
 import { store } from 'lib/store';
 import timeZones from 'data/timeZones';
 import { fade, mix } from 'utils/color';
-import { parseContactImport, exportContacts } from './transfer';
+import { parseContactImport, exportContacts, pickAndImportContacts } from './transfer';
 import bookIcon from 'icons/address-book.svg';
 import userIcon from 'icons/user.svg';
 import profileCardIcon from 'icons/profile-card.svg';
@@ -235,6 +235,7 @@ export default function ModernAddressBook() {
       <Button skin="filled-primary" disabled={!coreConnected} onClick={() => openModal(AddEditContactModal)}><Icon icon={plusIcon} />{__('New Contact')}</Button>
       <Button skin="primary" disabled={importing} onClick={() => fileRef.current?.click()}><Icon icon={downloadIcon} />{importing ? __('Importing...') : __('Import')}</Button>
       <Button skin="primary" disabled={!contacts.length} onClick={() => exportContacts(addressBook)}><Icon icon={exportIcon} />{__('Export')}</Button>
+      <Button skin="primary" onClick={() => pickAndImportContacts({ restore: true })}><Icon icon={historyIcon} />{__('Restore backup')}</Button>
       <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importFile} aria-label={__('Import address book JSON')} />
     </div></header>
     <div className="workspace"><aside className="surface contacts"><div className="contacts-heading"><h2>{__('Contacts')}</h2><span>{contacts.length === 1 ? __('1 contact') : __('%{count} contacts', { count: contacts.length })}</span></div><div className="list-controls"><label className="search"><Icon icon={searchIcon} /><input aria-label={__('Search contacts')} placeholder={__('Search contacts...')} value={searchQuery} onChange={(event) => searchContact(event.target.value)} /></label><select aria-label={__('Filter contacts')} value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">{__('All Contacts')}</option><option value="address">{__('With address')}</option><option value="email">{__('With email')}</option><option value="phone">{__('With phone')}</option></select></div>
