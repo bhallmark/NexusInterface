@@ -46,7 +46,7 @@ const fromKeyValues = (rawContent: string) =>
         if (equalIndex >= 0) {
           const key = line.substring(0, equalIndex).trim();
           const value = line.substring(equalIndex + 1);
-          if (key && !line.trimStart().startsWith('#') && !(key in obj))
+          if (key && !line.trimStart().startsWith('#') && !Object.hasOwn(obj, key))
             obj[key] = value;
         }
         return obj;
@@ -60,7 +60,7 @@ const setKeyValues = (rawContent: string, values: Record<string, any>) => {
     const line = rawLine.replace(/\r$/, '');
     const equalIndex = line.indexOf('=');
     const key = equalIndex >= 0 ? line.substring(0, equalIndex).trim() : '';
-    if (key && !line.trimStart().startsWith('#') && key in left) {
+    if (key && !line.trimStart().startsWith('#') && Object.hasOwn(left, key)) {
       const value = left[key];
       delete left[key];
       return `${key}=${value}`;
