@@ -1977,3 +1977,4 @@
 "What was this payment for?","Mitä varten tämä maksu oli?","TransactionNote"
 "Cancel","Peruuta","TransactionNote"
 "Save note","Tallenna muistiinpano","TransactionNote"
+"Waiting for the first confirmation (%{time})","Odottaa ensimmäistä vahvistusta (%{time})","Pending"

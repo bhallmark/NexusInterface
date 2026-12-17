@@ -1974,3 +1974,4 @@
 "What was this payment for?","За что был этот платёж?","TransactionNote"
 "Cancel","Отмена","TransactionNote"
 "Save note","Сохранить заметку","TransactionNote"
+"Waiting for the first confirmation (%{time})","Ожидает первого подтверждения (%{time})","Pending"

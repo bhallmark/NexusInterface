@@ -1974,3 +1974,4 @@
 "What was this payment for?","À quoi servait ce paiement ?","TransactionNote"
 "Cancel","Annuler","TransactionNote"
 "Save note","Enregistrer la note","TransactionNote"
+"Waiting for the first confirmation (%{time})","En attente de la première confirmation (%{time})","Pending"

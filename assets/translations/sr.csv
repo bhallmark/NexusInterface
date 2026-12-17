@@ -1977,3 +1977,4 @@
 "What was this payment for?","Za šta je bila ova uplata?","TransactionNote"
 "Cancel","Otkaži","TransactionNote"
 "Save note","Sačuvaj belešku","TransactionNote"
+"Waiting for the first confirmation (%{time})","Čeka prvu potvrdu (%{time})","Pending"

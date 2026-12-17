@@ -1976,3 +1976,4 @@
 "What was this payment for?","Pentru ce a fost această plată?","TransactionNote"
 "Cancel","Anulează","TransactionNote"
 "Save note","Salvează nota","TransactionNote"
+"Waiting for the first confirmation (%{time})","Așteaptă prima confirmare (%{time})","Pending"

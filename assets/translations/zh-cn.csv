@@ -1976,3 +1976,4 @@
 "What was this payment for?","这笔付款是做什么用的？","TransactionNote"
 "Cancel","取消","TransactionNote"
 "Save note","保存备注","TransactionNote"
+"Waiting for the first confirmation (%{time})","等待第一次确认（%{time}）","Pending"

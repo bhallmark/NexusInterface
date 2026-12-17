@@ -1982,3 +1982,4 @@ Private note (only on this computer),Private note (only on this computer),Transa
 What was this payment for?,What was this payment for?,TransactionNote
 Cancel,Cancel,TransactionNote
 Save note,Save note,TransactionNote
+Waiting for the first confirmation (%{time}),Waiting for the first confirmation (%{time}),Pending

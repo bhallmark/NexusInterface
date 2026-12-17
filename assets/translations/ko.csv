@@ -1974,3 +1974,4 @@
 "What was this payment for?","이 결제는 무엇을 위한 것이었나요?","TransactionNote"
 "Cancel","취소","TransactionNote"
 "Save note","메모 저장","TransactionNote"
+"Waiting for the first confirmation (%{time})","첫 번째 확인 대기 중 (%{time})","Pending"

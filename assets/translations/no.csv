@@ -1982,3 +1982,4 @@
 "What was this payment for?","Hva var denne betalingen for?","TransactionNote"
 "Cancel","Avbryt","TransactionNote"
 "Save note","Lagre notat","TransactionNote"
+"Waiting for the first confirmation (%{time})","Venter på første bekreftelse (%{time})","Pending"

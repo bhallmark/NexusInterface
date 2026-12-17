@@ -1982,3 +1982,4 @@
 "What was this payment for?","Mire szólt ez a fizetés?","TransactionNote"
 "Cancel","Mégse","TransactionNote"
 "Save note","Jegyzet mentése","TransactionNote"
+"Waiting for the first confirmation (%{time})","Az első megerősítésre vár (%{time})","Pending"

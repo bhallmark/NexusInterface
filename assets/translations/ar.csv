@@ -1973,3 +1973,4 @@
 "What was this payment for?","ما الغرض من هذه الدفعة؟","TransactionNote"
 "Cancel","إلغاء","TransactionNote"
 "Save note","حفظ الملاحظة","TransactionNote"
+"Waiting for the first confirmation (%{time})","بانتظار التأكيد الأول (%{time})","Pending"

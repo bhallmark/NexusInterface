@@ -1974,3 +1974,4 @@
 "What was this payment for?","この支払いは何のためでしたか？","TransactionNote"
 "Cancel","キャンセル","TransactionNote"
 "Save note","メモを保存","TransactionNote"
+"Waiting for the first confirmation (%{time})","最初の承認待ち（%{time}）","Pending"
