@@ -1898,3 +1898,23 @@ Send from this account,Send from this account,User.Accounts
 Add contact,Add contact,ContractDetails
 Staking %{amount} NXS can be very slow,Staking %{amount} NXS can be very slow,AdjustStake
 "Staked NXS are locked in your trust account until your stake produces a block. Below about %{practical} NXS that can take weeks or longer, and the coins earn nothing until then.","Staked NXS are locked in your trust account until your stake produces a block. Below about %{practical} NXS that can take weeks or longer, and the coins earn nothing until then.",AdjustStake
+Error logging out,Error logging out,Header.UserDropdown
+Private network,Private network,Overview
+Unclear amount: use a dot for decimals (1.5) and no thousands separator (1000),Unclear amount: use a dot for decimals (1.5) and no thousands separator (1000),Send
+another user,another user,Send
+Choose an account to send from,Choose an account to send from,Send
+No trust account,No trust account,User.Staking
+"The core found no trust account for this user, so staking is not possible.","The core found no trust account for this user, so staking is not possible.",User.Staking
+Start staking asks for your PIN to unlock staking for this login.,Start staking asks for your PIN to unlock staking for this login.,User.Staking
+"Unstaking: your stake returns with the next Trust transaction, then restart the remote core without staking","Unstaking: your stake returns with the next Trust transaction, then restart the remote core without staking",User.Staking
+2. Set a stake amount,2. Set a stake amount,User.Staking
+"This trust account has staked before: choose how much of its balance to lock as stake, then start staking.","This trust account has staked before: choose how much of its balance to lock as stake, then start staking.",User.Staking
+Too few NXS in your trust account to stake,Too few NXS in your trust account to stake,User.Staking
+"Your trust account holds %{amount} NXS, and that whole balance would become your stake. Staking only works well from about %{practical} NXS, so move more NXS to trust before you start staking, or move these back.","Your trust account holds %{amount} NXS, and that whole balance would become your stake. Staking only works well from about %{practical} NXS, so move more NXS to trust before you start staking, or move these back.",User.Staking
+Move more NXS to trust,Move more NXS to trust,User.Staking
+Set stake amount,Set stake amount,User.Staking
+"requests your whole stake back. It returns to your available balance with the next Trust transaction. The wallet cannot stop a remote core, so restart that core without staking after that.","requests your whole stake back. It returns to your available balance with the next Trust transaction. The wallet cannot stop a remote core, so restart that core without staking after that.",User.Staking
+"The core did not answer within 2 minutes. It may still complete this action, so check your transactions before you try again.","The core did not answer within 2 minutes. It may still complete this action, so check your transactions before you try again.",API
+Staking continues until your next Trust transaction moves %{amount} NXS back to your available balance. Then restart the remote core without staking.,Staking continues until your next Trust transaction moves %{amount} NXS back to your available balance. Then restart the remote core without staking.,User.Staking
+Stop staking now?,Stop staking now?,User.Staking
+"Your unstake request is not applied yet, so your stake stays locked in the trust account until you stake again.","Your unstake request is not applied yet, so your stake stays locked in the trust account until you stake again.",User.Staking
