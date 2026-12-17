@@ -1244,3 +1244,57 @@ You will have to log in again after the restart.,You will have to log in again a
 Updated every 10 seconds,Updated every 10 seconds,Header.Connection
 Restart core,Restart core,Header.Connection
 Close,Close,Header.Connection
+Pick a market above,Pick a market above,DEX
+No %{token} account to pay from,No %{token} account to pay from,DEX
+No %{token} account to receive into,No %{token} account to receive into,DEX
+No offer fits this amount,No offer fits this amount,DEX
+No offers to take yet,No offers to take yet,DEX
+Not enough %{token} for this offer,Not enough %{token} for this offer,DEX
+Swap,Swap,DEX
+Market offline,Market offline,DEX
+Connecting...,Connecting...,DEX
+Connected market,Connected market,DEX
+You pay,You pay,DEX
+Balance,Balance,DEX
+Swap direction,Swap direction,DEX
+You get,You get,DEX
+Offers,Offers,DEX
+Offers are taken whole. Other sizes,Offers are taken whole. Other sizes,DEX
+The best offer that fits is smaller than your amount: you pay %{pay} %{token}.,The best offer that fits is smaller than your amount: you pay %{pay} %{token}.,DEX
+Every offer is bigger than %{amount} %{token}. Pick a size above or offer your own price.,Every offer is bigger than %{amount} %{token}. Pick a size above or offer your own price.,DEX
+Pay from,Pay from,DEX
+Receive into,Receive into,DEX
+Create a %{token} account,Create a %{token} account,DEX
+Processing...,Processing...,DEX
+Swap %{pay} %{payToken} for %{get} %{getToken},Swap %{pay} %{payToken} for %{get} %{getToken},DEX
+Or offer your own price,Or offer your own price,DEX
+A swap takes one open offer in full. Keep some NXS for network fees.,A swap takes one open offer in full. Keep some NXS for network fees.,DEX
+DEX mode,DEX mode,DEX
+Simple,Simple,DEX
+Advanced,Advanced,DEX
+Tracer,Tracer,Settings.Style
+Opacity,Opacity,Settings.Style
+Modern,Modern,Settings.Style
+Peer map with wallet summary,Peer map with wallet summary,Settings.Style
+3D globe,3D globe,Settings.Style
+Globe with network stats,Globe with network stats,Settings.Style
+Globe with mining stats,Globe with mining stats,Settings.Style
+Cards,Cards,Settings.Style
+Overview and addresses,Overview and addresses,Settings.Style
+Overview,Overview,Settings.Style
+"Peer map with wallet summary shows your balance, sync and peers around a world map. 3D globe shows the rotating peer globe. Cards shows balance, staking, network and recent transactions.","Peer map with wallet summary shows your balance, sync and peers around a world map. 3D globe shows the rotating peer globe. Cards shows balance, staking, network and recent transactions.",Settings.Style
+"Globe with network or mining stats shows the stats around the peer globe. Cards shows balance, staking, network and recent transactions.","Globe with network or mining stats shows the stats around the peer globe. Cards shows balance, staking, network and recent transactions.",Settings.Style
+Show the peer map,Show the peer map,Settings.Style
+Show the globe,Show the globe,Settings.Style
+Turn it off on slow computers; the rest of the Overview stays.,Turn it off on slow computers; the rest of the Overview stays.,Settings.Style
+Theme and background,Theme and background,Settings.Style
+Auto-hide menu,Auto-hide menu,Settings.Style
+Hide the sidebar until you move the pointer to the left edge. Keyboard focus also reveals the menu.,Hide the sidebar until you move the pointer to the left edge. Keyboard focus also reveals the menu.,Settings.Style
+Globe and map color,Globe and map color,Settings.Style
+"Globe surface and dashboard map land, outlines, and glow.","Globe surface and dashboard map land, outlines, and glow.",Settings.Style
+Globe and map peer color,Globe and map peer color,Settings.Style
+Peer pillars and new-peer pulses on both the globe and dashboard map.,Peer pillars and new-peer pulses on both the globe and dashboard map.,Settings.Style
+Globe connection color,Globe connection color,Settings.Style
+Connection arcs between peers on the globe.,Connection arcs between peers on the globe.,Settings.Style
+Theme files,Theme files,Settings.Style
+"Enter a valid phone number with 7 to 15 digits, optionally starting with + and a country code.","Enter a valid phone number with 7 to 15 digits, optionally starting with + and a country code.",AddEditContact
