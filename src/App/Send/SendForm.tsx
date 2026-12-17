@@ -138,7 +138,7 @@ function getRecipientsParams({
 }) {
   return recipients.map(({ address, amount, reference }) => ({
     address_to: address,
-    amount: parseFloat(amount),
+    amount: parseFloat(String(amount).replace(',', '.')),
     reference: (!!advancedOptions && reference) || undefined,
   }));
 }
@@ -157,11 +157,12 @@ function getAdvancedParams({
 }) {
   const params: { expires?: number } = {};
   if (advancedOptions) {
+    const part = (value: string) => parseInt(value) || 0;
     const expires =
-      parseInt(expiry.expireSeconds) +
-      parseInt(expiry.expireMinutes) * 60 +
-      parseInt(expiry.expireHours) * 3600 +
-      parseInt(expiry.expireDays) * 86400;
+      part(expiry.expireSeconds) +
+      part(expiry.expireMinutes) * 60 +
+      part(expiry.expireHours) * 3600 +
+      part(expiry.expireDays) * 86400;
     if (Number.isInteger(expires) && expires > 0) {
       params.expires = expires;
     }

@@ -183,7 +183,7 @@ export default function ModernSendFields({ accountOptions }) {
   const recipientPreview = recipientNames.map((name) => name.length > 14 ? `${name.slice(0, 6)}...${name.slice(-5)}` : name).join(', ');
   const feeInfo = <Tooltip.Trigger tooltip={feeExplanation} position="top"><button type="button" className="fee-info" aria-label={feeExplanation}><Icon icon={questionIcon} /></button></Tooltip.Trigger>;
   return <Workflow ref={workflowRef}>
-    <header className="send-heading"><div><h1>{__('Send NXS')}</h1><p>{__('Transfer NXS securely between accounts and addresses')}</p></div><Button type="button" className="reset-form" skin="primary" onClick={() => form.restart({ sendFrom: null, recipients: [getDefaultRecipient()], expiry: getDefaultExpiry(), advancedOptions: false })}>{__('Clear All')}</Button></header>
+    <header className="send-heading"><div><h1>{native || !source ? __('Send NXS') : __('Send %{token}', { token: currency })}</h1><p>{native || !source ? __('Transfer NXS securely between accounts and addresses') : __('Transfer %{token} securely between accounts and addresses', { token: currency })}</p></div><Button type="button" className="reset-form" skin="primary" onClick={() => form.restart({ sendFrom: null, recipients: [getDefaultRecipient()], expiry: getDefaultExpiry(), advancedOptions: false })}>{__('Clear All')}</Button></header>
     <div className="columns">
       <div className="card fields">
         <section className="step" id={`${id}-0`}>
@@ -219,7 +219,7 @@ export default function ModernSendFields({ accountOptions }) {
           <div><dt>{__('Sending')}</dt><dd>{source && total > 0 ? money(total) : '-'}</dd></div>
           <div><dt>{__('Recipient')}</dt><Tooltip.Trigger tooltip={recipientText} position="top" align="end" maxWidth="min(360px, calc(100vw - 40px))" style={{ fontFamily: 'Consolas, monospace', textAlign: 'left', overflowWrap: 'anywhere', padding: '12px 16px' }}><dd className="recipient-preview">{recipientPreview || '-'}</dd></Tooltip.Trigger></div>
           <div><dt className="fee-label">{__('Network fee')}{feeInfo}</dt><dd>{feeText}</dd></div>
-          <div className="total"><dt>{__('Total to debit')}</dt><dd>{!source || fee == null || !total ? '-' : native ? money(total + fee) : <>{money(total)} + {formatNumber(fee, 6)} NXS</>}</dd></div>
+          <div className="total"><dt>{__('Total to debit')}</dt><dd>{!source || fee == null || !total ? '-' : feeFromSource || !fee ? money(total + (feeFromSource ? fee : 0)) : <>{money(total)} + {formatNumber(fee, 6)} NXS</>}</dd></div>
           <div><dt>{__('Remaining balance')}</dt><dd>{money(remainingAfterFee)}</dd></div>
         </dl>
         {feeInsufficient && <p role="alert" className="error">{__('Your default NXS account has insufficient funds for the estimated fee.')}</p>}

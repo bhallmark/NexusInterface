@@ -1,5 +1,5 @@
 // External
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-final-form';
 import { getIn } from 'final-form';
 import styled from '@emotion/styled';
@@ -15,7 +15,7 @@ import { marketDataQuery } from 'lib/market';
 
 __ = __context('Send');
 
-const floatRegex = /^[0-9]+(.[0-9]*)?$/;
+const floatRegex = /^[0-9]+(\.[0-9]*)?$/;
 
 const Wrapper = styled.div({
   display: 'flex',
@@ -79,13 +79,23 @@ const EqualSign = styled.div(({ theme }) => ({
 //   return null;
 // };
 
-function positiveNumber(value: string) {
-  const floatAmount = parseFloat(value);
-  if (!floatAmount || floatAmount < 0) {
-    return __('Invalid amount');
-  }
-  return undefined;
-}
+//a comma is taken as the decimal point, the core gets the same number the user sees
+const amountCheck =
+  (decimals: number | undefined, balance: number | undefined) =>
+  (value: string) => {
+    const text = String(value ?? '').trim().replace(',', '.');
+    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(text) || !(parseFloat(text) > 0)) {
+      return __('Invalid amount');
+    }
+    const fraction = text.split('.')[1] || '';
+    if (Number.isInteger(decimals) && fraction.length > (decimals as number)) {
+      return __('Use at most %{decimals} decimal places', { decimals });
+    }
+    if (typeof balance === 'number' && parseFloat(text) > balance) {
+      return __('Amount is more than the available balance');
+    }
+    return undefined;
+  };
 
 // function FiatValue({ fieldName, source }) {
 //   const value = useFieldValue(fieldName);
@@ -107,6 +117,14 @@ export default function AmountField({
   const { price, currency } = marketData || {};
   const form = useForm();
   const fullAmount = (source?.account || source?.token)?.balance;
+  const sourceDecimals =
+    source?.token?.decimals ??
+    (source?.account as any)?.decimals ??
+    (source?.account?.token === '0' ? 6 : undefined);
+  const validateAmount = useMemo(
+    () => amountCheck(sourceDecimals, fullAmount),
+    [sourceDecimals, fullAmount]
+  );
   const amountFieldName = parentFieldName + '.amount';
   const fiatAmountFieldName = parentFieldName + '.fiatAmount';
 
@@ -152,7 +170,7 @@ export default function AmountField({
   if (dashboard) return <DashboardAmount>
     <FormField connectLabel className="amount-row" label={__('Amount')}>
       {(inputId) => <>
-        <AmountInput id={inputId} name={amountFieldName} skin="filled-inverted" placeholder="0.00000" validate={positiveNumber}
+        <AmountInput id={inputId} name={amountFieldName} skin="filled-inverted" placeholder="0.00000" validate={validateAmount}
           config={{ format: (value) => typeof value === 'string' ? value.replace(',', '.') : value }}
           right={<span className="amount-unit">{source ? TokenName.from(source) : 'NXS'}</span>} />
         <Button type="button" skin="primary" disabled={!fullAmount} onClick={() => form.change(amountFieldName, fullAmount)}>{__('MAX')}</Button>
@@ -205,7 +223,7 @@ export default function AmountField({
             //   },
             // }}
             placeholder="0.00000"
-            validate={positiveNumber}
+            validate={validateAmount}
           />
           {/* </Tooltip.Trigger> */}
         </FormField>
