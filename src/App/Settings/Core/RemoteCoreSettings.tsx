@@ -3,7 +3,7 @@ import Form from 'components/Form';
 import SettingsField from 'components/SettingsField';
 import { defaultConfig } from 'lib/coreConfig';
 import Group from '../SettingsGroup';
-import { CoreInput } from './Controls';
+import { CoreInput, MaskedCoreInput } from './Controls';
 
 __ = __context('Settings.Core');
 
@@ -76,9 +76,8 @@ export default function RemoteCoreSettings() {
       <Setting
         label={__('API Password')}
         subLabel={__('Nexus API server Password')}
-        component={CoreInput}
+        component={MaskedCoreInput}
         name="manualDaemonApiPassword"
-        placeholder={defaultConfig.apiPassword}
         size={12}
       />
 
