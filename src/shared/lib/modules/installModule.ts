@@ -23,7 +23,8 @@ import { fetchGithubLatestRelease, getRepoId } from 'lib/github';
 __ = __context('Settings.Modules');
 
 // Temp directory for extracting module before installing
-const tempModuleDir = join(walletDataDir, '.temp_module');
+//each install unpacks into its own folder, a second download cannot swap the files of the first
+const tempModulePrefix = join(walletDataDir, '.temp_module-');
 const supportedExtensions = ['.zip'];
 
 /**
@@ -119,6 +120,7 @@ function doInstall(path: string) {
  * temp directory then continue to install from that directory.
  */
 export async function installModule(path: string) {
+  let tempModuleDir: string | undefined;
   try {
     if (!fs.existsSync(path)) {
       showNotification(__('Cannot find module'), 'error');
@@ -132,9 +134,7 @@ export async function installModule(path: string) {
         return;
       }
 
-      if (fs.existsSync(tempModuleDir)) {
-        await deleteDirectory(tempModuleDir, { recursive: true, force: true });
-      }
+      tempModuleDir = await fs.promises.mkdtemp(tempModulePrefix);
 
       if (path.endsWith('.zip')) {
         await extractZip(path, { dir: tempModuleDir });
@@ -165,6 +165,12 @@ export async function installModule(path: string) {
       note: err?.message,
     });
     return;
+  } finally {
+    if (tempModuleDir) {
+      deleteDirectory(tempModuleDir, { recursive: true, force: true }).catch(
+        () => {}
+      );
+    }
   }
 }
 
