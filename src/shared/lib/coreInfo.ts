@@ -25,7 +25,7 @@ export const coreInfoQuery = jotaiQuery<CoreInfo>({
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
-    placeholderData: (previousData) => previousData,
+    //no placeholder: after a switch between local and remote core the old core's data must not show
   }),
 });
 

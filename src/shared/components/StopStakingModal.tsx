@@ -4,6 +4,8 @@ import ControlledModal from 'components/ControlledModal';
 import Button from 'components/Button';
 import { StakeInfo } from 'lib/api';
 import { formatNumber } from 'lib/intl';
+import { useAtomValue } from 'jotai';
+import { settingAtoms } from 'lib/settings';
 
 __ = __context('User.Staking');
 
@@ -16,6 +18,8 @@ export default function StopStakingModal({
   stakeInfo: StakeInfo;
   onChoose: (choice: StopStakingChoice) => void;
 }) {
+  //a remote core can only be stopped on its own machine
+  const remote = !!useAtomValue(settingAtoms.manualDaemon);
   const chosenRef = useRef(false);
   const choose = (choice: StopStakingChoice, closeModal: () => void) => {
     chosenRef.current = true;
@@ -47,13 +51,13 @@ export default function StopStakingModal({
                 'requests your whole stake back and keeps staking until the next Trust transaction returns it to your available balance, then stops by itself.'
               )}
             </p>
-            <p>
+            {!remote && <p>
               <strong>{__('Stop now')}</strong>
               {': '}
               {__(
                 'stops right away. Your coins stay in the trust account as stake (nothing is lost) and become available only after you stake again.'
               )}
-            </p>
+            </p>}
             <div
               className="mt2 flex space-between"
               style={{ flexWrap: 'wrap', gap: '0.6em' }}
@@ -62,9 +66,9 @@ export default function StopStakingModal({
                 {__('Cancel')}
               </Button>
               <div className="flex" style={{ flexWrap: 'wrap', gap: '0.6em' }}>
-                <Button onClick={() => choose('now', closeModal)}>
+                {!remote && <Button onClick={() => choose('now', closeModal)}>
                   {__('Stop now')}
-                </Button>
+                </Button>}
                 <Button
                   skin="primary"
                   onClick={() => choose('unstake', closeModal)}

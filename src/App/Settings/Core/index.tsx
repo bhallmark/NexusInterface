@@ -172,8 +172,9 @@ export default function SettingsCore() {
       });
       if (!confirmed) return;
       restartForm();
-      await startCore();
+      //startCore skips while manualDaemon is still on
       updateSettings({ manualDaemon: false });
+      await startCore();
       coreInfoQuery.refetch();
     } finally {
       switchingRef.current = false;
@@ -194,7 +195,8 @@ export default function SettingsCore() {
       });
       if (!confirmed) return;
       restartForm();
-      await stopCore();
+      //forRestart keeps the core info polling on for the remote core
+      await stopCore(true);
       updateSettings({ manualDaemon: true });
       coreInfoQuery.refetch();
     } finally {

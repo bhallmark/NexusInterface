@@ -302,9 +302,8 @@ function buildDarwinTemplate() {
     label: 'Nexus',
     submenu: [
       menuItems.about,
-      // If it's in remote core mode and core is not running, don't show
-      // Start Core option because it does nothing
-      !manualDaemon || coreConnected
+      //a remote core is not started or stopped from the wallet
+      !manualDaemon
         ? coreConnected
           ? menuItems.stopCoreMenu
           : menuItems.startCoreMenu
@@ -390,9 +389,8 @@ function buildDefaultTemplate() {
     submenu: [
       !coreInfo?.litemode ? menuItems.downloadRecent : null,
       menuItems.separator,
-      // If it's in remote core mode and core is not running, don't show
-      // Start Core option because it does nothing
-      !manualDaemon || coreConnected
+      //a remote core is not started or stopped from the wallet
+      !manualDaemon
         ? coreConnected
           ? menuItems.stopCoreMenu
           : menuItems.startCoreMenu

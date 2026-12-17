@@ -158,6 +158,11 @@ export const startCore = async () => {
 export const stopCore = async (forRestart?: boolean) => {
   log.info('Core Manager: Stop function called');
   const { manualDaemon } = store.get(settingsAtom);
+  //a remote core belongs to someone else, the wallet never shuts it down
+  if (manualDaemon) {
+    log.info('Core Manager: Remote Core mode, skipping stopping core');
+    return;
+  }
   try {
     //a hung core never answers the stop, go on to the kill after a short wait
     await Promise.race([
