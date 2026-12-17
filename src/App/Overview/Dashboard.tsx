@@ -3,6 +3,7 @@ import { modernGridBackground } from 'components/GridTracers';
 import { Link } from 'react-router';
 import ModuleNotices from './ModuleNotices';
 import ClaimableNotice from './ClaimableNotice';
+import PendingPanel from './PendingPanel';
 import { useAtomValue } from 'jotai';
 import styled from '@emotion/styled';
 
@@ -605,6 +606,7 @@ export default function Dashboard() {
     <DashboardPage>
       <ClaimableNotice />
       <ModuleNotices />
+      <div style={{ marginBottom: 16 }}><PendingPanel /></div>
       <Grid>
         <BalanceCard />
         <StakingCard />

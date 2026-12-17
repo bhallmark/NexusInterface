@@ -22,6 +22,7 @@ import themeStyles from 'utils/themeStyles';
 import SyncStatus from '../Header/StatusIconsTritium/SyncStatus';
 import { Settings } from 'lib/settings';
 import Dashboard from './Dashboard';
+import PendingPanel from './PendingPanel';
 import ModuleNotices from './ModuleNotices';
 import ClaimableNotice from './ClaimableNotice';
 
@@ -202,6 +203,7 @@ export default function Overview() {
       <OverviewPage>
         {modern && <GridTracers />}
         <ClaimableNotice />
+        <PendingPanel floating />
         <ModuleNotices floating />
       </OverviewPage>
     );
@@ -250,6 +252,7 @@ export default function Overview() {
       {!mapLayout && !!showingGlobe && <GlobeCaption>{__('Global peer network')}</GlobeCaption>}
       {!mapLayout && <InterfaceVersion>{__('Interface version')}: {APP_VERSION}</InterfaceVersion>}
       <ClaimableNotice />
+      {!mapLayout && <PendingPanel floating />}
       <ModuleNotices floating />
     </OverviewPage>) : (<OverviewPage>
       {!!showingGlobe && (
@@ -268,6 +271,7 @@ export default function Overview() {
 
       <Stats showingGlobe={showingGlobe} />
       <ClaimableNotice />
+      <PendingPanel floating />
       <ModuleNotices floating />
     </OverviewPage>)
   );

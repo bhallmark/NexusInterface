@@ -26,6 +26,7 @@ import peersIcon from 'icons/Connections16.svg';
 import sendIcon from 'icons/send.svg';
 import receiveIcon from 'icons/download.svg';
 import contactsIcon from 'icons/address-book.svg';
+import PendingPanel from './PendingPanel';
 import historyIcon from 'icons/history.svg';
 
 __ = __context('Overview');
@@ -34,6 +35,7 @@ const Dashboard = styled.div(({ theme }) => ({
   position: 'relative', zIndex: 1, flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'grid',
   gridTemplateRows: 'auto minmax(180px, 1fr) auto', gap: 'clamp(8px, 1.4vh, 14px)',
   color: theme.foreground, fontSize: 12,
+  '&:has(> .pending-strip)': { gridTemplateRows: 'auto auto minmax(180px, 1fr) auto' },
   '.summary': { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gridAutoRows: '1fr', gap: 14 },
   '.main, .bottom': { minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 2.5fr) minmax(260px, 1fr)', gap: 14 },
   '.side': { display: 'grid', gap: 'clamp(8px, 1.4vh, 14px)', gridTemplateRows: 'auto minmax(0, 1fr)', minWidth: 0, minHeight: 0 },
@@ -191,6 +193,7 @@ export default function MapOverview({ children }) {
       <section className="card"><Icon className={connected && !synchronized ? 'syncing' : undefined} icon={synchronized && connected ? checkIcon : syncingIcon} /><div><h2>{__('Blockchain sync')}</h2><strong>{syncLabel}</strong></div></section>
       <section className="card"><Icon icon={peersIcon} /><div><h2>{__('Network peers')}</h2><strong>{count != null ? __('%{count} Connected', { count }) : '-'}</strong></div></section>
     </div>
+    {loggedIn && <PendingPanel embedded />}
     <div className="main">
       <section className="panel map-panel"><Heading icon={peersIcon} title={__('Global peer network')}><div className="legend"><span>{__('Connected nodes')}</span><span className="live">{count > 0 ? __('● LIVE') : __('OFFLINE')}</span></div></Heading><div className="map-canvas">{children}</div></section>
       <aside className="side">
