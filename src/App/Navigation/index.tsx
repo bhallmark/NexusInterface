@@ -234,7 +234,6 @@ export default function Navigation({ expanded, onToggle, autoHide = false }) {
   const [dismissed, setDismissed] = useState(false);
   const { modern } = useTheme();
   const updateCount = useAtomValue(moduleUpdateCountAtom);
-  const enableStaking = useAtomValue(settingsAtom).enableStaking;
   const devMode = useAtomValue(settingsAtom).devMode;
   return (
     modern ? (<RevealArea
@@ -288,9 +287,9 @@ export default function Navigation({ expanded, onToggle, autoHide = false }) {
           {__('Transactions')}
         </NavItem>
 
-        {enableStaking && <NavItem expanded={expanded} icon={stakingIcon} to="/Staking">
+        <NavItem expanded={expanded} icon={stakingIcon} to="/Staking">
           {__('Staking')}
-        </NavItem>}
+        </NavItem>
 
         <NavItem expanded={expanded} icon={registryIcon} to="/Registry">
           {__('Registry')}
@@ -342,9 +341,9 @@ export default function Navigation({ expanded, onToggle, autoHide = false }) {
           {__('Transactions')}
         </NavItem>
 
-        {enableStaking && <NavItem icon={stakingIcon} to="/Staking">
+        <NavItem icon={stakingIcon} to="/Staking">
           {__('Staking')}
-        </NavItem>}
+        </NavItem>
 
         <NavItem icon={registryIcon} to="/Registry">
           {__('Registry')}

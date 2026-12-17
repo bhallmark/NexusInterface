@@ -119,6 +119,17 @@ async function unlockForStaking() {
  * Locking the session for staking does not stop a running minter in core 5.1
  */
 async function stopStakingNow() {
+  //a remote core is not ours to restart, its own -stake flag decides
+  if (store.get(settingsAtom).manualDaemon) {
+    updateSettings({ stopStakingAfterUnstake: false });
+    openInfoDialog({
+      message: __('Staking runs on the remote core'),
+      note: __(
+        'The wallet cannot stop staking on a remote core. Restart that core without staking (-stake=0 or no -stake in its nexus.conf).'
+      ),
+    });
+    return;
+  }
   updateSettings({ enableStaking: false, stopStakingAfterUnstake: false });
   UT.StopStake();
   showNotification(__('Restarting Core'));
@@ -129,7 +140,8 @@ async function stopStakingNow() {
 export function startStaking(stakeInfo: StakeInfo | null | undefined) {
   return runAction('starting', async () => {
     if (!stakeInfo) return;
-    const { liteMode, multiUser, enableStaking } = store.get(settingsAtom);
+    const { liteMode, multiUser, enableStaking, manualDaemon } =
+      store.get(settingsAtom);
 
     if (!stakeInfo.stake && !stakeInfo.balance) {
       openErrorDialog({
@@ -149,7 +161,7 @@ export function startStaking(stakeInfo: StakeInfo | null | undefined) {
       if (cancelled) return;
     }
 
-    if (liteMode || !enableStaking || multiUser) {
+    if (!manualDaemon && (liteMode || !enableStaking || multiUser)) {
       const confirmed = await confirm({
         question: __('Start staking'),
         note: (
