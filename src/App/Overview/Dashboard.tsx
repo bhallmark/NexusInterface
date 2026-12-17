@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import ModuleNotices from './ModuleNotices';
 import ClaimableNotice from './ClaimableNotice';
 import PendingPanel from './PendingPanel';
+import { activityPresentation } from '../Transactions/ModernHistory';
 import { useAtomValue } from 'jotai';
 import styled from '@emotion/styled';
 
@@ -550,7 +551,7 @@ export function counterpart(tx: Transaction) {
 
 function RecentTransaction({ tx }: { tx: Transaction }) {
   const changes = getBalanceChanges(tx);
-  const ops = [...new Set((tx.contracts || []).map((c) => c.OP))].join(', ');
+  const ops = [...new Set((tx.contracts || []).map((c) => activityPresentation(c, tx.type).label))].join(', ');
   const other = counterpart(tx);
   return (
     <TxRow
@@ -606,7 +607,7 @@ export default function Dashboard() {
     <DashboardPage>
       <ClaimableNotice />
       <ModuleNotices />
-      <div style={{ marginBottom: 16 }}><PendingPanel /></div>
+      <div style={{ maxWidth: 980, margin: '0 auto 16px' }}><PendingPanel /></div>
       <Grid>
         <BalanceCard />
         <StakingCard />

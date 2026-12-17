@@ -8,6 +8,7 @@ import { formatDateTime, formatNumber, formatRelativeTime } from 'lib/intl';
 import { openModal } from 'lib/ui';
 import { usePending, useRefreshPending, UnclaimedSend } from 'lib/pending';
 import { accountsQuery } from 'lib/user';
+import { activityPresentation } from '../Transactions/ModernHistory';
 
 __ = __context('Pending');
 
@@ -58,7 +59,7 @@ async function takeBack(send: UnclaimedSend, refresh: () => void) {
   }
 }
 
-function SendRow({ send, refresh }: { send: UnclaimedSend; refresh: () => void }) {
+function SendRow({ send, refresh, unconfirmed }: { send: UnclaimedSend; refresh: () => void; unconfirmed?: boolean }) {
   const now = Date.now() / 1000;
   const expired = send.expiresAt !== null && send.expiresAt <= now;
   const open = () => openModal(TransactionDetailsModal, { txid: send.txid });
@@ -72,6 +73,13 @@ function SendRow({ send, refresh }: { send: UnclaimedSend; refresh: () => void }
         })}
       </div>
       <div className={`sub ${expired ? 'late' : ''}`}>
+        {unconfirmed && (
+          <div>
+            {__('Waiting for the first confirmation (%{time})', {
+              time: formatRelativeTime(send.timestamp * 1000),
+            })}
+          </div>
+        )}
         {send.expiresAt === null
           ? __('Not claimed yet, no time limit')
           : expired
@@ -98,7 +106,11 @@ export default function PendingPanel({ floating, embedded }: { floating?: boolea
   const refresh = useRefreshPending();
   const [open, setOpen] = useState(true);
   if (!data) return null;
-  const { unclaimed, unconfirmed } = data;
+  const { unclaimed } = data;
+  //a send that is not in a block yet shows once, in its unclaimed row
+  const waitingSends = new Set(unclaimed.map((send) => send.txid));
+  const unconfirmed = data.unconfirmed.filter((tx) => !waitingSends.has(tx.txid));
+  const unconfirmedIds = new Set(data.unconfirmed.map((tx) => tx.txid));
   const total = unclaimed.length + unconfirmed.length;
   if (!total) return null;
   return (
@@ -114,12 +126,11 @@ export default function PendingPanel({ floating, embedded }: { floating?: boolea
           {unconfirmed.slice(0, maxRows).map((tx) => (
             <li key={tx.txid}>
               <div className="main" role="button" tabIndex={0} onClick={() => openModal(TransactionDetailsModal, { txid: tx.txid })}>
-                {tx.amount
-                  ? `${tx.op} ${formatNumber(tx.amount, 6)} ${tx.ticker || ''}`
-                  : tx.op}
+                {activityPresentation({ OP: tx.op }, tx.op).label}
+                {tx.amount ? ` ${formatNumber(tx.amount, 6)} ${tx.ticker || 'NXS'}` : ''}
               </div>
               <div className="sub">
-                {__('Waiting for the first confirmation, sent %{time}', {
+                {__('Waiting for the first confirmation (%{time})', {
                   time: formatRelativeTime(tx.timestamp * 1000),
                 })}
               </div>
@@ -130,7 +141,7 @@ export default function PendingPanel({ floating, embedded }: { floating?: boolea
             .sort((a, b) => (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity))
             .slice(0, maxRows)
             .map((send) => (
-              <SendRow key={`${send.txid}:${send.to}`} send={send} refresh={refresh} />
+              <SendRow key={`${send.txid}:${send.to}`} send={send} refresh={refresh} unconfirmed={unconfirmedIds.has(send.txid)} />
             ))}
         </ul>
       )}
