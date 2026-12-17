@@ -81,12 +81,18 @@ ipcMain.handle('serve-module-files', (event, ...args) =>
 // Core
 ipcMain.handle('check-core-exists', async () => await coreBinaryExists());
 ipcMain.handle('check-core-running', async () => await isCoreRunning());
-ipcMain.handle('start-core', (event, ...args) => startCore(...args));
-ipcMain.handle('kill-core-process', async () => await killCoreProcess());
-ipcMain.handle(
-  'execute-core-command',
-  async (event, command) => await executeCommand(command)
-);
+ipcMain.handle('start-core', (event, ...args) => {
+  if (!fromWallet(event)) throw new Error('Not allowed');
+  return startCore(...args);
+});
+ipcMain.handle('kill-core-process', async (event) => {
+  if (!fromWallet(event)) throw new Error('Not allowed');
+  return await killCoreProcess();
+});
+ipcMain.handle('execute-core-command', async (event, command) => {
+  if (!fromWallet(event)) throw new Error('Not allowed');
+  return await executeCommand(command);
+});
 
 // Auto update
 ipcMain.handle('check-for-updates', async () => {

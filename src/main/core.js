@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 
 import { assetsByPlatformDir } from 'consts/paths';
+import splitArgs from 'utils/splitArgs';
 
 const coreBinaryName = `nexus-${process.platform}-${process.arch}${
   process.platform === 'win32' ? '.exe' : ''
@@ -166,7 +167,14 @@ export async function killCoreProcess() {
  */
 export async function executeCommand(command) {
   try {
-    const result = await exec(`"${coreBinaryPath}" -noapiauth ${command}`);
+    //no shell: console text never runs as a system command
+    const result = await new Promise((resolve, reject) => {
+      child_process.execFile(
+        coreBinaryPath,
+        ['-noapiauth', ...splitArgs(String(command))],
+        (err, stdout) => (err ? reject(err) : resolve(stdout))
+      );
+    });
     return result;
   } catch (err) {
     console.error(err);

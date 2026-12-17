@@ -12,6 +12,7 @@ import { coreInfoPausedAtom } from 'lib/coreInfo';
 import { callAPI } from 'lib/api';
 import { updateSettings, settingsAtom } from 'lib/settings';
 import sleep from 'utils/sleep';
+import splitArgs from 'utils/splitArgs';
 import { minimumCoreAPIPolicy, preRelease } from 'consts/misc';
 import { defaultCoreDataDir } from 'consts/paths';
 import fs from 'fs';
@@ -127,7 +128,8 @@ export const startCore = async () => {
   if (settings.liteMode == true) params.push('-client=1');
   if (settings.multiUser == true) params.push('-multiusername=1');
   if (settings.allowAdvancedCoreOptions) {
-    if (settings.advancedCoreParams) params.push(settings.advancedCoreParams);
+    if (settings.advancedCoreParams)
+      params.push(...splitArgs(settings.advancedCoreParams));
   }
 
   if (
