@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router';
 import qs from 'querystring';
 
@@ -111,15 +111,17 @@ export function useInitialValues() {
   const accounts = accountsQuery.use();
 
   const stateJson = queryParams?.state;
+  const stateText = Array.isArray(stateJson) ? stateJson.join('') : stateJson;
   let customValues = undefined;
   try {
-    if (Array.isArray(stateJson)) {
-      customValues = JSON.parse(stateJson?.join(''));
-    } else if (stateJson) {
-      customValues = JSON.parse(stateJson);
-    }
+    if (stateText) customValues = JSON.parse(stateText);
   } catch (err) {}
-  const initialValues = getFormValues({ customValues, accounts });
+  //same object until the query state or the default account changes, a new one makes the form reset what the user typed
+  const defaultSendFrom = getDefaultSendFrom(accounts);
+  const initialValues = useMemo(
+    () => getFormValues({ customValues, accounts }),
+    [stateText, defaultSendFrom]
+  );
 
   const { sendFrom } = initialValues;
   const lastSendFromRef = useRef(sendFrom);
