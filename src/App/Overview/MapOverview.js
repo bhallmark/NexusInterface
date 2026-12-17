@@ -119,7 +119,8 @@ function useWalletPreview(owner, enabled) {
   const transactions = recentTransactionsQuery.use();
   const txQuery = useAtomValue(recentTransactionsQuery.queryAtom);
   if (!enabled || !owner) return [{}, () => {}];
-  const failed = transactions === undefined && txQuery?.isError;
+  //show the error after the first failed try, the query retries in the background
+  const failed = transactions === undefined && (txQuery?.isError || txQuery?.failureCount > 0);
   return [{
     owner,
     loading: transactions === undefined && !failed,
