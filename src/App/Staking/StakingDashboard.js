@@ -20,6 +20,15 @@ import { finite, stakingStatus } from './dashboardData';
 
 __ = __context('User.Staking');
 
+const holdText = (seconds) => {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return hours || minutes
+    ? __('%{hours} h %{minutes} min', { hours, minutes })
+    : __('less than a minute');
+};
+
 const Dashboard = styled.div(({ theme }) => ({
   maxWidth: 1600, margin: '0 auto', padding: theme.modern ? 0 : 20,
   color: theme.foreground,
@@ -142,7 +151,7 @@ export default function StakingDashboard({ onStart, onStop, onKeep }) {
         : __('Unstake is pending, but it only completes while staking runs. Start staking to finish it')}</div>}
       {info.new && <div className="notice">{__('New trust account: waiting for your first Genesis staking transaction. Keep the trust balance unchanged during the initial holding period.')}</div>}
     </section>
-    {!!info.onhold && <div className="notice">{__('Holding time remaining')}: {number(info.holdtime, 0)} {__('seconds')}</div>}
+    {!!info.onhold && <div className="notice">{__('Holding time remaining')}: {holdText(info.holdtime)}</div>}
     <section className="metrics" aria-label={__('Staking metrics')}>
       <Metric label={__('Stake amount')} value={number(info.stake)} unit="NXS" note={__('Locked in your trust account for staking.')} />
       <Metric label={__('Stake rate')} value={number(info.stakerate, 3)} unit="%" note={__('Current annual staking reward rate.')} />
