@@ -1840,3 +1840,9 @@ No matching tokens,No matching tokens,User.Tokens
 No tokens yet. Create a token or look one up to explore its details.,No tokens yet. Create a token or look one up to explore its details.,User.Tokens
 Token,Token,User.Tokens.TokenDetails
 Wallets,Wallets,Wallets
+Operation,Operation,ContractDetails
+Transaction ID,Transaction ID,ContractDetails
+Token Name,Token Name,ContractDetails
+From Name,From Name,ContractDetails
+Staking runs on the remote core,Staking runs on the remote core,User.Staking
+The wallet cannot stop staking on a remote core. Restart that core without staking (-stake=0 or no -stake in its nexus.conf).,The wallet cannot stop staking on a remote core. Restart that core without staking (-stake=0 or no -stake in its nexus.conf).,User.Staking
