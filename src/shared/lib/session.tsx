@@ -117,8 +117,16 @@ async function autoLogIn() {
 
 export const logOut = async () => {
   await forgetLogin();
-  const sessions = store.get(sessionsQuery.valueAtom);
-  if (sessions) {
+  //a remote core can hold other wallets' sessions, end only this wallet's
+  const sessions = store.get(settingsAtom).manualDaemon
+    ? null
+    : store.get(sessionsQuery.valueAtom);
+  const activeSession = store.get(activeSessionIdAtom);
+  if (!sessions && activeSession) {
+    await callAPI('sessions/terminate/local', { session: activeSession }).catch(
+      () => {}
+    );
+  } else if (sessions) {
     await Promise.all(
       sessions.map(({ session }) =>
         callAPI('sessions/terminate/local', { session }).catch(() => {})
@@ -275,10 +283,18 @@ export function prepareSessionInfo() {
 
   subscribe(coreConnectedAtom, async (coreConnected) => {
     if (coreConnected) {
-      const userStatus = await queryClient.fetchQuery({
-        queryKey: ['userStatus', store.get(activeSessionIdAtom)],
-        queryFn: () => getUserStatus(store.get(activeSessionIdAtom)),
-      });
+      const queryKey = ['userStatus', store.get(activeSessionIdAtom)];
+      let userStatus;
+      try {
+        userStatus = await queryClient.fetchQuery({
+          queryKey,
+          queryFn: () => getUserStatus(store.get(activeSessionIdAtom)),
+        });
+      } catch (err) {
+        //a core that just came back can fail the first call, the retry timer goes on
+        userStatus = queryClient.getQueryData(queryKey);
+        if (userStatus === undefined) return;
+      }
       // Query has just finished, userStatusQuery and loggedInAtom haven't been updated yet
       const loggedIn = !!userStatus;
       if (!loggedIn && (await autoLogIn())) return;
