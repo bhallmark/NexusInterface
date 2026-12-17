@@ -23,6 +23,7 @@ import { marketDataQuery } from 'lib/market';
 import { settingsAtom, updateSettings } from 'lib/settings';
 import { stakeRewardsQuery } from 'lib/staking';
 import { balancesQuery, nxsTotalBalance } from 'lib/user';
+import { lookupAddress } from 'lib/addressBook';
 import peerIP from 'utils/peerIP';
 import { stakeInfoQuery, loggedInAtom } from 'lib/session';
 import {
@@ -513,6 +514,11 @@ const shortAddress = (address: string) =>
 export const registerLabel = (register: any) => {
   if (!register) return null;
   if (typeof register === 'string') return shortAddress(register);
+  const contact = register.address ? lookupAddress(register.address) : null;
+  if (contact) return contact.name + (contact.label ? ' - ' + contact.label : '');
+  //another user's local name like "default" says nothing alone
+  if (register.name && register.local && !register.mine && register.address)
+    return `${register.name} (${shortAddress(register.address)})`;
   if (register.name) {
     if (register.namespace) return `${register.namespace}::${register.name}`;
     if (!register.global && register.user)

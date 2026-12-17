@@ -117,19 +117,13 @@ const accountLabel = ({
     }
 
     if (local) {
-      const prefix = mine ? (
-        ''
-      ) : (
-        <Tooltip.Trigger
-          tooltip={__('Local account name belonging to another user')}
-        >
-          <span className="dim">(?):</span>
-        </Tooltip.Trigger>
-      );
+      if (mine || !address) return <span>{name}</span>;
       return (
         <span>
-          {prefix}
-          {name}
+          {name}{' '}
+          <span className="dim">
+            ({address.slice(0, 6)}...{address.slice(-4)})
+          </span>
         </span>
       );
     }
