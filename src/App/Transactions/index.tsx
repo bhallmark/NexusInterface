@@ -254,8 +254,8 @@ export default function Transactions() {
                           value={page}
                           onChange={(e) => {
                             const page = parseInt(e.target.value);
-                            if (page) {
-                              setPage(parseInt(e.target.value));
+                            if (page >= 1) {
+                              setPage(page);
                             }
                           }}
                         />
