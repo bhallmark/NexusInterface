@@ -1943,3 +1943,42 @@ Error loading theme file,Error loading theme file,Settings.Style
 Add at least one address or a Nexus user ID.,Add at least one address or a Nexus user ID.,AddEditContact
 another user,another user,ContractDetails
 "Your unstake request is still pending. Once the next Trust transaction returns your stake, restart that core without staking (-stake=0 or no -stake in its nexus.conf).","Your unstake request is still pending. Once the next Trust transaction returns your stake, restart that core without staking (-stake=0 or no -stake in its nexus.conf).",User.Staking
+Restore backup,Restore backup,AddressBook
+Import contacts,Import contacts,AddressBook
+Choose a valid Nexus address book JSON export.,Choose a valid Nexus address book JSON export.,AddressBook
+The file contains an invalid contact name.,The file contains an invalid contact name.,AddressBook
+No address book backup yet,No address book backup yet,AddressBook
+The wallet keeps a copy of your contacts each day it changes them.,The wallet keeps a copy of your contacts each day it changes them.,AddressBook
+Restore contacts from a backup,Restore contacts from a backup,AddressBook
+"This price cannot be written with the %{decimals} decimal places this token has, so enter a price yourself","This price cannot be written with the %{decimals} decimal places this token has, so enter a price yourself",DEX
+"This token has %{decimals} decimal places, so the core only takes a price (%{token} per NXS) with at most %{decimals} decimals","This token has %{decimals} decimal places, so the core only takes a price (%{token} per NXS) with at most %{decimals} decimals",DEX
+Take back this payment?,Take back this payment?,Pending
+%{amount} %{ticker} to %{to} was not claimed in time. Taking it back returns it to your account.,%{amount} %{ticker} to %{to} was not claimed in time. Taking it back returns it to your account.,Pending
+Payment taken back. It shows in your balance after the next block.,Payment taken back. It shows in your balance after the next block.,Pending
+Could not take the payment back,Could not take the payment back,Pending
+Sent %{amount} %{ticker} to %{to},Sent %{amount} %{ticker} to %{to},Pending
+"Not claimed yet, no time limit","Not claimed yet, no time limit",Pending
+"Not claimed in time, you can take it back","Not claimed in time, you can take it back",Pending
+"Not claimed yet, they can claim until %{date} (%{left})","Not claimed yet, they can claim until %{date} (%{left})",Pending
+Take back,Take back,Pending
+Waiting,Waiting,Pending
+Waiting (%{count}),Waiting (%{count}),Pending
+Hide,Hide,Pending
+Show,Show,Pending
+"Waiting for the first confirmation, sent %{time}","Waiting for the first confirmation, sent %{time}",Pending
+Log out and log in as %{username},Log out and log in as %{username},NewUser
+Error logging out,Error logging out,NewUser
+Total with the name: %{total} NXS,Total with the name: %{total} NXS,User.Tokens.NewToken
+A token name is a global name: %{tokenFee} NXS (Optional),A token name is a global name: %{tokenFee} NXS (Optional),User.Tokens.NewToken
+"First payment to this address. Check it carefully, a sent payment cannot be undone.","First payment to this address. Check it carefully, a sent payment cannot be undone.",PreviewTransaction
+"You sent to this address 10 or more times before, last on %{date}","You sent to this address 10 or more times before, last on %{date}",PreviewTransaction
+"You sent to this address %{count} times before, last on %{date}","You sent to this address %{count} times before, last on %{date}",PreviewTransaction
+"You sent to this address once before, on %{date}","You sent to this address once before, on %{date}",PreviewTransaction
+"Search address, token or note","Search address, token or note",Transactions
+Value (USD) at the time,Value (USD) at the time,Transactions
+Note,Note,Transactions
+Value in USD on the day of the transaction,Value in USD on the day of the transaction,Transactions
+Private note (only on this computer),Private note (only on this computer),TransactionNote
+What was this payment for?,What was this payment for?,TransactionNote
+Cancel,Cancel,TransactionNote
+Save note,Save note,TransactionNote
