@@ -24,6 +24,9 @@ import { loadTokens, loadVolume, marketTokens, sortMarkets } from './markets';
 import MarketCharts, { number } from './MarketCharts';
 import { marketBook, orderLevel } from './marketData';
 import { estimateReceive, matchesPair, readOrders, units, validateOrder } from './model';
+import SimpleSwap from './SimpleSwap';
+
+const modeKey = 'dexMode';
 
 __ = __context('DEX');
 
@@ -76,6 +79,9 @@ function DexContent() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
+  const [mode, setModeState] = useState(() => localStorage.getItem(modeKey) === 'advanced' ? 'advanced' : 'simple');
+  const [picked, setPicked] = useState('');
+  const setMode = (m) => { localStorage.setItem(modeKey, m); setModeState(m); };
   const lock = useRef(false);
   const context = useRef(0);
   const signedIn = !!genesis;
@@ -129,8 +135,16 @@ function DexContent() {
   useEffect(() => {
     context.current += 1;
     setFrom(''); setTo('');
-    setAmount(''); setPrice(''); setMessage(''); setError('');
+    setAmount(''); setPrice(''); setPicked(''); setMessage(''); setError('');
   }, [quote, side, session, genesis]);
+
+  function offerOwnPrice(ownAmount, rate) {
+    const decimals = Number((side === 'buy' ? to : from)?.decimals);
+    const digits = Number.isInteger(decimals) && decimals >= 0 && decimals <= 18 ? decimals : 6;
+    setMode('advanced');
+    setAmount(ownAmount || '');
+    setPrice(rate > 0 ? String(Number(rate.toFixed(digits))) : '');
+  }
 
 
   useEffect(() => { setHistory([]); }, [quote, session, genesis]);
@@ -143,10 +157,10 @@ function DexContent() {
       setLoading(true);
       try {
         const results = await Promise.allSettled([
-          callAPI('market/list/order', { market: `0/${quote}`, limit: 100 }),
-          callAPI('market/user/order', { market: `0/${quote}`, token: quote, limit: 100 }),
-          callAPI('market/list/executed', { market: `0/${quote}`, limit: 30 }),
-          callAPI('market/user/executed', { market: `0/${quote}`, token: quote, limit: 100 }),
+          callAPI('market/list/order', { market: `NXS/${quote}`, limit: 100 }),
+          callAPI('market/user/order', { market: `NXS/${quote}`, token: quote, limit: 100 }),
+          callAPI('market/list/executed', { market: `NXS/${quote}`, limit: 30 }),
+          callAPI('market/user/executed', { market: `NXS/${quote}`, token: quote, limit: 100 }),
         ]);
         if (!active) return;
         for (const [index, setter, errorSetter] of [[2, setExecutions, setExecutionError], [3, setOwnExecutions, setOwnExecutionError]]) {
@@ -315,7 +329,9 @@ function DexContent() {
           }}><span className="token-label-prefix">{__('Nexus token')}: </span>{a.ticker || a.token} / NXS</button>)}
           {!tokens.length && <div className="pair-empty">{marketsLoading ? __('Loading markets...') : __('No token pairs available')}</div>}
         </div>
-      </details></div>
+      </details>
+        <div className="segments mode-switch" aria-label={__('DEX mode')}><button type="button" aria-pressed={mode === 'simple'} onClick={() => setMode('simple')}>{__('Simple')}</button><button type="button" aria-pressed={mode === 'advanced'} onClick={() => setMode('advanced')}>{__('Advanced')}</button></div>
+      </div>
       <div className="market-stats" aria-label={__('Market statistics')}>
         <div className="metric"><small>{__('Best bid')}</small><strong className="best-bid">{number(book.bid)}</strong></div>
         <div className="metric"><small>{__('Best ask')}</small><strong className="ask">{number(book.ask)}</strong></div>
@@ -324,7 +340,8 @@ function DexContent() {
         <div className="metric" title={__('Your open orders in this market')}><small>{__('Open orders')}</small><strong>{updated ? mine.length : '-'}</strong></div>
       </div>
     </section>
-    <div className="exchange"><div className="workspace">
+    {mode === 'simple' ? <div className="simple-exchange"><SimpleSwap symbol={(quoteAccount?.ticker || quote || '').replace(/^local:/i, '')} {...{ orders, mine, genesis, quote, side, setSide, amount, setAmount, picked, setPicked, from, to, fromAccounts, toAccounts, setFrom, setTo, busy, loading, feedError, execute, offerOwnPrice }} /></div>
+    : <div className="exchange"><div className="workspace">
       <MarketCharts book={book} history={history} symbol={symbol} noTrades={connected && !executionError && executions.length === 0} />
       <div className="market-tables">
         <section className="order-book"><div className="panel-heading"><h2><Icon className="heading-icon" icon={chartIcon} />{__('Order book')}</h2><small>{symbol || __('token')} / NXS</small></div>
@@ -360,12 +377,12 @@ function DexContent() {
           <Button type="submit" skin="filled-primary" className="submit" disabled={busy || (!signedIn) || !quote || !from || !to || !amount || !price}>{busy ? __('Processing...') : side === 'buy' ? __('Review buy order') : __('Review sell order')}</Button>
         </fieldset>
       </form>
-    </section></div>
+    </section></div>}
     <section className="order-history"><div className="panel-heading orders-toolbar"><div className="segments" aria-label={__('Your orders')}><button type="button" aria-pressed={ordersTab === 'open'} onClick={() => setOrdersTab('open')}><OrderIcon />{__('My open orders')} <span>({mine.length})</span></button><button type="button" aria-pressed={ordersTab === 'history'} onClick={() => setOrdersTab('history')}><OrderIcon type="history" />{__('Order history')}</button></div>
       <div className="orders-summary"><span><OrderIcon />{__('Open orders')}: <strong>{mine.length}</strong></span><span>{__('Order type')}: <strong>{__('Full fill')}</strong></span><span><OrderIcon type="wallet" />{__('Balance')}: <strong>{bookNumber(accounts.filter((a) => String(a.token) === '0').reduce((total, a) => total + (Number(a.balance) || 0), 0), 4)} NXS</strong></span></div>
     </div>
       {ordersTab === 'open' ? (!mine.length ? <div className="empty">{loading ? __('Loading orders...') : __('No open orders to display.')}</div> : orderTable(mine)) : ownExecutionError ? <div className="empty" role="status">{ownExecutionError}</div> : !ownExecutions.length ? <div className="empty">{loading ? __('Loading executions...') : __('No executed orders to display.')}</div> : orderTable(ownExecutions, true)}
-      <small className="panel-note orders-note">{updated ? `${__('Updated')} ${new Date(updated).toLocaleTimeString()}` : __('Waiting for market')} &middot; {__('Refreshes every 15s')}{ordersTab === 'history' && ` ? ${__('Executed orders only. Times refer to order creation; cancelled orders are not included.')}`}</small>
+      <small className="panel-note orders-note">{updated ? `${__('Updated')} ${new Date(updated).toLocaleTimeString()}` : __('Waiting for market')} &middot; {__('Refreshes every 15s')}{ordersTab === 'history' && ` \u00b7 ${__('Executed orders only. Times refer to order creation; cancelled orders are not included.')}`}</small>
     </section>
     </div>
   </DexFrame>;
