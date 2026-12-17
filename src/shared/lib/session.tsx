@@ -10,7 +10,12 @@ import {
   ProfileStatus,
   StakeInfo,
 } from 'lib/api';
-import { coreConnectedAtom, multiUserAtom, liteModeAtom } from 'lib/coreInfo';
+import {
+  coreConnectedAtom,
+  multiUserAtom,
+  liteModeAtom,
+  isSynchronized,
+} from 'lib/coreInfo';
 import {
   openModal,
   isModalOpen,
@@ -34,10 +39,12 @@ export const logIn = async ({
   username,
   password,
   pin,
+  auto = false,
 }: {
   username: string;
   password: string;
   pin: string;
+  auto?: boolean;
 }) => {
   const { session: sessionId } = await callAPI('sessions/create/local', {
     username,
@@ -46,7 +53,16 @@ export const logIn = async ({
   });
 
   await userStatusQuery.refetch();
-  await unlockUser({ pin, sessionId });
+  try {
+    await unlockUser({ pin, sessionId, auto });
+  } catch (err) {
+    //a session left locked would stop the auto login retry
+    await callAPI('sessions/terminate/local', { session: sessionId }).catch(
+      () => {}
+    );
+    await userStatusQuery.refetch();
+    throw err;
+  }
 
   if (store.get(settingsAtom).stayLoggedIn) {
     try {
@@ -71,10 +87,10 @@ async function autoLogIn() {
     const login = await readSavedLogin();
     if (!login) return false;
     try {
-      await logIn(login);
+      await logIn({ ...login, auto: true });
     } catch (err: any) {
-      //-139 = invalid credentials, the password or PIN was changed
-      if (err?.code === -139) {
+      //-139 = invalid credentials, the password or PIN was changed... a syncing core can give it too
+      if (err?.code === -139 && isSynchronized()) {
         await forgetLogin();
         showNotification(
           __('The saved login no longer works. Please log in again.'),
@@ -103,11 +119,11 @@ export const logOut = async () => {
   await forgetLogin();
   const sessions = store.get(sessionsQuery.valueAtom);
   if (sessions) {
-    await Promise.all([
-      Object.keys(sessions).map((session) => {
-        callAPI('sessions/terminate/local', { session });
-      }),
-    ]);
+    await Promise.all(
+      sessions.map(({ session }) =>
+        callAPI('sessions/terminate/local', { session }).catch(() => {})
+      )
+    );
   } else {
     await callAPI('sessions/terminate/local');
   }
@@ -259,7 +275,7 @@ export function prepareSessionInfo() {
 
   subscribe(coreConnectedAtom, async (coreConnected) => {
     if (coreConnected) {
-      const userStatus = await queryClient.ensureQueryData({
+      const userStatus = await queryClient.fetchQuery({
         queryKey: ['userStatus', store.get(activeSessionIdAtom)],
         queryFn: () => getUserStatus(store.get(activeSessionIdAtom)),
       });
@@ -322,7 +338,7 @@ export const stakingAtom = atom(
   (get) => !!get(stakeInfoQuery.valueAtom)?.staking
 );
 
-async function shouldUnlockStaking() {
+async function shouldUnlockStaking(auto = false) {
   const { enableStaking, dontAskToStartStaking } = store.get(settingsAtom);
   if (store.get(liteModeAtom) || store.get(multiUserAtom) || !enableStaking) {
     return false;
@@ -335,6 +351,8 @@ async function shouldUnlockStaking() {
   if (!stakeInfo?.new) {
     return true;
   }
+  //nobody is there to answer the question after an auto login
+  if (auto) return false;
 
   const startStakingAsked = store.get(startStakingAskedAtom);
   if (
@@ -400,11 +418,13 @@ async function shouldUnlockStaking() {
 async function unlockUser({
   pin,
   sessionId,
+  auto = false,
 }: {
   pin: string;
   sessionId?: string;
+  auto?: boolean;
 }) {
-  const unlockStaking = await shouldUnlockStaking();
+  const unlockStaking = await shouldUnlockStaking(auto);
   const { enableMining } = store.get(settingsAtom);
   try {
     await callAPI('sessions/unlock/local', {
