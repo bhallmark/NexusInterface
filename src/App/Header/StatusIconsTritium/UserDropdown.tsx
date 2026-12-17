@@ -20,6 +20,7 @@ import {
 import SwitchUserModal from './SwitchUserModal';
 
 import themeStyles from 'utils/themeStyles';
+import { openErrorDialog } from 'lib/dialog';
 
 __ = __context('Header.UserDropdown');
 
@@ -116,6 +117,13 @@ function LoggedInDropdown({ closeDropdown }: LoggedInDropdownProps) {
           setLoggingOut(true);
           try {
             await logOut();
+          } catch (err: any) {
+            closeDropdown();
+            openErrorDialog({
+              message: __('Error logging out'),
+              note: err?.message || String(err),
+            });
+            return;
           } finally {
             setLoggingOut(false);
           }

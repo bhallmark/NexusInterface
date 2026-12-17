@@ -51,6 +51,8 @@ export const logIn = async ({
     password,
     pin,
   });
+  //a user picked earlier in Switch user must not stay the active one
+  store.set(selectedSessionIdAtom, sessionId);
 
   await userStatusQuery.refetch();
   try {
@@ -60,6 +62,7 @@ export const logIn = async ({
     await callAPI('sessions/terminate/local', { session: sessionId }).catch(
       () => {}
     );
+    store.set(selectedSessionIdAtom, null);
     await userStatusQuery.refetch();
     throw err;
   }
@@ -135,6 +138,7 @@ export const logOut = async () => {
   } else {
     await callAPI('sessions/terminate/local');
   }
+  store.set(selectedSessionIdAtom, null);
   queryClient.clear();
   userStatusQuery.refetch();
   UT.LogOut();
