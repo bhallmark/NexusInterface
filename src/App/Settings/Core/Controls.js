@@ -7,12 +7,19 @@ import Icon from 'components/Icon';
 import visibleIcon from 'icons/visible.svg';
 import invisibleIcon from 'icons/invisible.svg';
 
+__ = __context('Settings.Core');
+
 function Input({ component: Component, style, ...props }) {
   const { modern } = useTheme();
   return <Component {...props} skin={modern ? 'filled-inverted' : 'underline'} style={modern ? { ...style, width: props.type === 'number' ? 100 : 280, maxWidth: '100%', minHeight: 36, borderRadius: 8, fontSize: 12 } : style} />;
 }
 
 export const CoreInput = (props) => <Input component={Form.TextField} {...props} />;
+//empty keeps the default port
+export const portCheck = (value) =>
+  value === undefined || value === null || String(value).trim() === '' || (/^\d+$/.test(String(value).trim()) && +value >= 1 && +value <= 65535)
+    ? undefined
+    : __('Enter a port number from 1 to 65535');
 //hidden until the eye button is clicked
 export function MaskedCoreInput(props) {
   const [shown, setShown] = useState(false);

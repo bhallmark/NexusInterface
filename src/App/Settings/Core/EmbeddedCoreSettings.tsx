@@ -15,7 +15,7 @@ import { rm as deleteDirectory } from 'fs/promises';
 import { consts } from 'styles';
 import { store } from 'lib/store';
 import Group from '../SettingsGroup';
-import { CoreInput, StaticCoreInput, CoreButton } from './Controls';
+import { CoreInput, StaticCoreInput, CoreButton, portCheck } from './Controls';
 
 __ = __context('Settings.Core');
 
@@ -341,6 +341,7 @@ function PortSettings() {
       >
         <CoreInput
           name="embeddedCoreApiPortSSL"
+          validate={portCheck}
           placeholder={defaultConfig.apiPortSSL}
           size={5}
         />
@@ -364,6 +365,7 @@ function PortSettings() {
       >
         <CoreInput
           name="embeddedCoreApiPort"
+          validate={portCheck}
           placeholder={defaultConfig.apiPort}
           size={5}
         />

@@ -18,6 +18,7 @@ import {
   Settings,
   SettingKeys,
 } from 'lib/settings';
+import { defaultSettings } from 'lib/settings/defaultSettings';
 import { formSubmit } from 'lib/form';
 import Button from 'components/Button';
 import Switch from 'components/Switch';
@@ -118,10 +119,19 @@ const formKeys = [
   'manualDaemonApiPortSSL',
   'manualDaemonApiUser',
   'manualDaemonApiPassword',
+  'manualDaemonLogOutOnClose',
   'embeddedCoreUseNonSSL',
   'embeddedCoreApiPort',
   'embeddedCoreApiPortSSL',
 ] as const;
+
+const requiredKeys: string[] = [
+  'coreDataDir',
+  'verboseLevel',
+  'manualDaemonIP',
+  'manualDaemonApiPort',
+  'manualDaemonApiPortSSL',
+];
 
 const getInitialValues = (() => {
   let lastOutput: Partial<Settings> | undefined = undefined;
@@ -218,7 +228,17 @@ export default function SettingsCore() {
         onSubmit={formSubmit({
           submit: (updatedSettings) => {
             Object.keys(updatedSettings).forEach((key) => {
-              const value = updatedSettings[key as SettingKeys];
+              let value: any = updatedSettings[key as SettingKeys];
+              //a cleared field goes back to its default, the core cannot start with an empty one
+              if (
+                requiredKeys.includes(key) &&
+                (value === undefined || value === null || String(value).trim() === '')
+              ) {
+                value = defaultSettings[key as SettingKeys];
+              }
+              if (key === 'manualDaemonIP' && typeof value === 'string') {
+                value = value.trim().replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '');
+              }
               if (value !== settings[key as SettingKeys]) {
                 updateSettings({ [key]: value });
               }

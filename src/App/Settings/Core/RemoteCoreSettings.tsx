@@ -3,7 +3,7 @@ import Form from 'components/Form';
 import SettingsField from 'components/SettingsField';
 import { defaultConfig } from 'lib/coreConfig';
 import Group from '../SettingsGroup';
-import { CoreInput, MaskedCoreInput } from './Controls';
+import { CoreInput, MaskedCoreInput, portCheck } from './Controls';
 
 __ = __context('Settings.Core');
 
@@ -51,6 +51,7 @@ export default function RemoteCoreSettings() {
         subLabel={__('Nexus API server non-SSL Port')}
         component={CoreInput}
         name="manualDaemonApiPort"
+        validate={portCheck}
         placeholder={defaultConfig.apiPort}
         size={5}
       />
@@ -60,6 +61,7 @@ export default function RemoteCoreSettings() {
         subLabel={__('Nexus API server SSL Port')}
         component={CoreInput}
         name="manualDaemonApiPortSSL"
+        validate={portCheck}
         placeholder={defaultConfig.apiPortSSL}
         size={5}
       />
