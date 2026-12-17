@@ -1846,3 +1846,10 @@ Token Name,Token Name,ContractDetails
 From Name,From Name,ContractDetails
 Staking runs on the remote core,Staking runs on the remote core,User.Staking
 The wallet cannot stop staking on a remote core. Restart that core without staking (-stake=0 or no -stake in its nexus.conf).,The wallet cannot stop staking on a remote core. Restart that core without staking (-stake=0 or no -stake in its nexus.conf).,User.Staking
+Use at most %{decimals} decimal places,Use at most %{decimals} decimal places,Send
+Amount is more than the available balance,Amount is more than the available balance,Send
+Whole number,Whole number,Send
+Send %{token},Send %{token},Send
+Transfer %{token} securely between accounts and addresses,Transfer %{token} securely between accounts and addresses,Send
+Nexus Core is still running,Nexus Core is still running,Settings.Core
+Close Nexus Core and try again.,Close Nexus Core and try again.,Settings.Core
