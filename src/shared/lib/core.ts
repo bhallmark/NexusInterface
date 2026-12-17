@@ -212,12 +212,40 @@ export const stopCore = async (forRestart?: boolean) => {
 //a second click or an automatic restart during one joins it instead of stopping the core it just started
 let restarting: Promise<void> | null = null;
 export const isCoreRestarting = () => !!restarting;
+//settings the core is started with, a change during a restart (staking on or off) needs one more
+const coreStartKeys = [
+  'coreDataDir',
+  'verboseLevel',
+  'testnetIteration',
+  'privateTestnet',
+  'safeMode',
+  'avatarMode',
+  'enableMining',
+  'ipMineWhitelist',
+  'enableStaking',
+  'pooledStaking',
+  'liteMode',
+  'multiUser',
+  'allowAdvancedCoreOptions',
+  'advancedCoreParams',
+  'embeddedCoreUseNonSSL',
+  'embeddedCoreApiPort',
+  'embeddedCoreApiPortSSL',
+] as const;
+const coreStartSettings = () => {
+  const settings = store.get(settingsAtom);
+  return JSON.stringify(coreStartKeys.map((key) => settings[key]));
+};
 export const restartCore = () => {
   if (!restarting) {
     restarting = (async () => {
       try {
-        await stopCore(true);
-        await startCore();
+        let startedWith: string;
+        do {
+          await stopCore(true);
+          startedWith = coreStartSettings();
+          await startCore();
+        } while (coreStartSettings() !== startedWith);
         store.set(coreInfoPausedAtom, false);
       } finally {
         restarting = null;
