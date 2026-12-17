@@ -81,6 +81,7 @@ function DexContent() {
   const [revision, setRevision] = useState(0);
   const [mode, setModeState] = useState(() => localStorage.getItem(modeKey) === 'advanced' ? 'advanced' : 'simple');
   const [picked, setPicked] = useState('');
+  const [quoteDecimals, setQuoteDecimals] = useState({ token: '', decimals: undefined });
   const setMode = (m) => { localStorage.setItem(modeKey, m); setModeState(m); };
   const lock = useRef(false);
   const context = useRef(0);
@@ -93,13 +94,23 @@ function DexContent() {
   const toToken = side === 'buy' ? quote : '0';
   const fromAccounts = accounts.filter((a) => String(a.token) === fromToken);
   const toAccounts = accounts.filter((a) => String(a.token) === toToken);
-  const from = fromAddress ? fromAccounts.find((a) => a.address === fromAddress)
-    : [...fromAccounts].sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0))[0];
-  const to = toAddress ? toAccounts.find((a) => a.address === toAddress) : toAccounts[0];
+  //the core's account list has no decimals, they come from the token itself
+  const withDecimals = (a) => a && (String(a.token) === '0' ? { ...a, decimals: 6 } : quoteDecimals.token === String(a.token) ? { ...a, decimals: quoteDecimals.decimals } : a);
+  const from = withDecimals(fromAddress ? fromAccounts.find((a) => a.address === fromAddress)
+    : [...fromAccounts].sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0))[0]);
+  const to = withDecimals(toAddress ? toAccounts.find((a) => a.address === toAddress) : toAccounts[0]);
   const hasNxsAccount = accounts.some((a) => String(a.token) === '0');
   const hasTokenAccount = !quote || accounts.some((a) => String(a.token) === String(quote));
   //keep the picked default, balances change after a trade and must not switch the account
   useEffect(() => { if (!fromAddress && from?.address) setFrom(from.address); }, [fromAddress, from?.address]);
+  useEffect(() => {
+    let active = true;
+    if (!quote) return undefined;
+    callAPI('finance/get/token', { address: quote })
+      .then((token) => { if (active) setQuoteDecimals({ token: String(quote), decimals: Number(token?.decimals) }); })
+      .catch(() => { if (active) setQuoteDecimals({ token: '', decimals: undefined }); });
+    return () => { active = false; };
+  }, [quote]);
 
 
   useEffect(() => {
