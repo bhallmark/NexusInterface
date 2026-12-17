@@ -8,6 +8,8 @@ import CodeBlock from 'components/CodeBlock';
 import NexusAddress from 'components/NexusAddress';
 import ExplorerLink from 'components/ExplorerLink';
 import TransactionDetailsModal from 'components/TransactionDetailsModal';
+import AddEditContactModal from 'components/AddEditContactModal';
+import { lookupAddress } from 'lib/addressBook';
 import { openModal } from 'lib/ui';
 import { addressRegex } from 'consts/misc';
 import { fade } from 'utils/color';
@@ -133,16 +135,42 @@ const translateKey = (key) => {
   }
 };
 
-function AddressValue({ address, label }: { address: string; label?: string }) {
+function AddressValue({
+  address,
+  label,
+  mine,
+  register,
+}: {
+  address: string;
+  label?: string;
+  mine?: boolean;
+  register?: boolean;
+}) {
+  const contact = lookupAddress(address);
+  const known = !!contact;
   return (
     <div>
       <NexusAddress
         type="truncateMiddle"
         address={address}
-        label={label}
+        label={contact ? contact.name : label}
         copyable
       />
-      <ExplorerLink id={address} className="mt0_4" />
+      <div className="mt0_4" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <ExplorerLink id={address} />
+        {register && !mine && !known && (
+          <Button
+            skin="hyperlink"
+            onClick={() =>
+              openModal(AddEditContactModal, {
+                prefill: { notMine: [{ address, label: label || '' }] },
+              })
+            }
+          >
+            {__('Add contact')}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -166,7 +194,7 @@ function displayValue(value: any, key: string) {
     !Array.isArray(value) &&
     typeof value.address === 'string'
   ) {
-    return <AddressValue address={value.address} label={registerLabel(value)} />;
+    return <AddressValue address={value.address} label={registerLabel(value)} mine={!!value.mine} register />;
   }
 
   if (typeof value === 'object') {
