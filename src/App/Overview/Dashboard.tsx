@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { modernGridBackground } from 'components/GridTracers';
 import { Link } from 'react-router';
 import ModuleNotices from './ModuleNotices';
 import ClaimableNotice from './ClaimableNotice';
@@ -34,13 +35,20 @@ import { Transaction } from 'lib/api';
 
 __ = __context('Overview');
 
-const DashboardPage = styled.div({
-  width: '100%',
-  height: '100%',
-  overflowY: 'auto',
-  //room for the status line under the header (not logged in, staking warning)
-  padding: '36px 30px 20px',
-});
+const DashboardPage = styled.div(
+  {
+    width: '100%',
+    height: '100%',
+    overflowY: 'auto',
+    //room for the status line under the header (not logged in, staking warning)
+    padding: '36px 30px 20px',
+  },
+  ({ theme }) =>
+    theme.modern && {
+      padding: 'clamp(12px, 2.5vh, 28px) clamp(12px, 2vw, 28px)',
+      ...modernGridBackground(theme),
+    }
+);
 
 const Grid = styled.div({
   maxWidth: 980,
@@ -65,6 +73,13 @@ const Card = styled.section<{ wide?: boolean; area?: string }>(
     padding: '16px 20px',
     minWidth: 0,
   }),
+  ({ theme }) =>
+    theme.modern && {
+      background: `linear-gradient(135deg, ${theme.mixer(0.055)}, ${theme.background})`,
+      border: `1px solid ${theme.mixer(0.14)}`,
+      borderRadius: 16,
+      padding: '18px 22px',
+    },
   ({ wide }) => wide && { gridColumn: '1 / -1' }
 );
 
