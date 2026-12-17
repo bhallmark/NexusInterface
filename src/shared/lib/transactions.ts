@@ -128,13 +128,17 @@ export const getDeltaSign = (contract: Contract) => {
 
 export function prepareTransactions() {
   //page and filters belong to the user who set them
-  subscribeWithPrevious(userGenesisAtom, (genesis, lastGenesis) => {
-    if (genesis !== lastGenesis) {
+  //a failed status poll or a restart briefly clears the genesis, only another user resets them
+  let filtersGenesis: string | undefined;
+  subscribeWithPrevious(userGenesisAtom, (genesis) => {
+    if (!genesis) return;
+    if (filtersGenesis && genesis !== filtersGenesis) {
       store.set(addressQueryAtom, '');
       store.set(operationAtom, null);
       store.set(timeSpanAtom, null);
       store.set(pageAtom, 1);
     }
+    filtersGenesis = genesis;
   });
   subscribeWithPrevious(
     profileStatusQuery.valueAtom,

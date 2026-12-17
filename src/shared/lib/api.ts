@@ -7,7 +7,8 @@ import { activeSessionIdAtom } from 'lib/session';
 import { store } from 'lib/store';
 
 const requestTimeoutMs = 120000;
-const writeEndpoint = /\/(debit|credit|create|set|execute|cancel|claim|transfer|void|update|tokenize|burn)\//;
+//sessions/ calls (login, unlock) change nothing on chain
+const writeEndpoint = /^(?!\/?sessions\/).*\/(debit|credit|create|set|execute|cancel|claim|transfer|void|update|tokenize|burn|rename|recover|pay)\//;
 
 __ = __context('API');
 

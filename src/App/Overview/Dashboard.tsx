@@ -271,6 +271,7 @@ function Item({
 
 function BalanceCard() {
   const [nxsBalances, tokenBalances] = balancesQuery.use() || [];
+  const balancesFailed = !!useAtomValue(balancesQuery.queryAtom)?.isError;
   const loggedIn = useAtomValue(loggedInAtom);
   const marketData = marketDataQuery.use();
   const { hideOverviewBalances } = useAtomValue(settingsAtom);
@@ -362,7 +363,7 @@ function BalanceCard() {
           </Items>
         </>
       ) : loggedIn ? (
-        <Empty>{__('Loading...')}</Empty>
+        <Empty>{balancesFailed ? __('Balance is not available right now') : __('Loading...')}</Empty>
       ) : (
         <Empty>{__('Log in to see your balance')}</Empty>
       )}

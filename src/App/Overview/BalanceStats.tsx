@@ -10,7 +10,7 @@ import { formatNumber, formatCurrency } from 'lib/intl';
 import { marketDataQuery } from 'lib/market';
 import { settingsAtom } from 'lib/settings';
 import { themeAtom } from 'lib/theme';
-import { balancesQuery } from 'lib/user';
+import { balancesQuery, nxsTotalBalance } from 'lib/user';
 import { useSynchronized } from 'lib/coreInfo';
 
 // Images
@@ -98,7 +98,7 @@ export function NXSBalanceStat({ compact = false }) {
         {nxsBalances ? (
           <div>
             <div>
-              {formatNumber(nxsBalances.available + nxsBalances.stake)}
+              {formatNumber(nxsTotalBalance(nxsBalances), 6)}
               {tokenBalances?.length > 0 && ' NXS'}
             </div>
             {tokenBalances?.length > 0 && (
@@ -131,7 +131,7 @@ export function NXSFiatBalanceStat() {
       <BalanceValue>
         {price && nxsBalances
           ? formatCurrency(
-              (nxsBalances.available + nxsBalances.stake) * price,
+              nxsTotalBalance(nxsBalances) * price,
               currency
             )
           : blank}

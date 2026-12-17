@@ -166,7 +166,7 @@ function AddressValue({
             skin="hyperlink"
             onClick={() =>
               openModal(AddEditContactModal, {
-                prefill: { notMine: [{ address, label: label || '' }] },
+                prefill: { notMine: [{ address, label: '' }] },
               })
             }
           >
@@ -180,6 +180,10 @@ function AddressValue({
 
 const registerLabel = (register: Record<string, any>) => {
   if (!register.name) return undefined;
+  //another user's local name like "default" says nothing on its own
+  if (!register.namespace && !register.global && !register.user && !register.mine) {
+    return `${register.name} (${__('another user')})`;
+  }
   const prefix = register.namespace
     ? register.namespace + '::'
     : !register.global && register.user
