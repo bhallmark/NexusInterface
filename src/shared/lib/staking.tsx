@@ -17,12 +17,14 @@ import {
   loggedInAtom,
   userGenesisAtom,
   txCountAtom,
+  requestStakingOnNextLogin,
 } from 'lib/session';
 import jotaiQuery from 'utils/jotaiQuery';
 import { settingsAtom, updateSettings } from 'lib/settings';
 import { store, subscribe } from 'lib/store';
 import { openModal, showNotification } from 'lib/ui';
 import UT from 'lib/usageTracking';
+import { formatNumber } from 'lib/intl';
 import StopStakingModal, {
   StopStakingChoice,
 } from 'components/StopStakingModal';
@@ -65,6 +67,14 @@ async function runAction(action: StakingAction, fn: () => Promise<void>) {
   } finally {
     store.set(stakingActionAtom, null);
   }
+}
+
+//a pending "unstake, then stop" belongs to the user who asked for it, not to whoever is logged in now
+export function unstakePendingFor(
+  setting: string | boolean | undefined,
+  genesis: string | undefined
+) {
+  return !!genesis && setting === genesis;
 }
 
 function promptForStakeAmount() {
@@ -210,6 +220,7 @@ export function startStaking(stakeInfo: StakeInfo | null | undefined) {
         multiUser: false,
       });
       UT.StartStake();
+      requestStakingOnNextLogin();
       showNotification(__('Restarting Core'));
       await restartCore();
     }
@@ -230,15 +241,20 @@ async function requestUnstake(stakeInfo: StakeInfo) {
   //expires 0 = the request stays until the next Trust transaction applies it
   await callAPI('finance/set/stake', { pin, amount: 0, expires: 0 });
   unstakeRequestPending = true;
-  updateSettings({ stopStakingAfterUnstake: true });
+  updateSettings({ stopStakingAfterUnstake: store.get(userGenesisAtom) || false });
   UT.AdjustStake('reduce');
   stakeInfoQuery.refetch();
   openInfoDialog({
     message: __('Unstake requested'),
-    note: __(
-      'Staking continues until your next Trust transaction moves %{amount} NXS back to your available balance. Staking then stops by itself.',
-      { amount: stakeInfo.stake }
-    ),
+    note: store.get(settingsAtom).manualDaemon
+      ? __(
+          'Staking continues until your next Trust transaction moves %{amount} NXS back to your available balance. Then restart the remote core without staking.',
+          { amount: formatNumber(stakeInfo.stake, 6) }
+        )
+      : __(
+          'Staking continues until your next Trust transaction moves %{amount} NXS back to your available balance. Staking then stops by itself.',
+          { amount: formatNumber(stakeInfo.stake, 6) }
+        ),
   });
   return true;
 }
@@ -249,6 +265,24 @@ export function stopStaking(stakeInfo: StakeInfo | null | undefined) {
 
     if (!stakeInfo.stake) {
       const confirmed = await confirm({ question: __('Stop staking?') });
+      if (confirmed) await stopStakingNow();
+      return;
+    }
+
+    //unstake already asked: only stopping right away is left
+    if (
+      unstakePendingFor(
+        store.get(settingsAtom).stopStakingAfterUnstake,
+        store.get(userGenesisAtom)
+      )
+    ) {
+      const confirmed = await confirm({
+        question: __('Stop staking now?'),
+        note: __(
+          'Your unstake request is not applied yet, so your stake stays locked in the trust account until you stake again.'
+        ),
+        skinYes: 'danger',
+      });
       if (confirmed) await stopStakingNow();
       return;
     }
@@ -292,7 +326,11 @@ export function keepStaking(stakeInfo: StakeInfo | null | undefined) {
 export function prepareStaking() {
   subscribe(stakeInfoQuery.valueAtom, (stakeInfo) => {
     const { stopStakingAfterUnstake } = store.get(settingsAtom);
-    if (!stopStakingAfterUnstake || !stakeInfo) return;
+    if (
+      !stakeInfo ||
+      !unstakePendingFor(stopStakingAfterUnstake, store.get(userGenesisAtom))
+    )
+      return;
 
     if (stakeInfo.change) {
       unstakeRequestPending = false;

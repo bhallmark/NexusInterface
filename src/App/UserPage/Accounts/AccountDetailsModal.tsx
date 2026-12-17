@@ -11,7 +11,8 @@ import QRButton from 'components/QRButton';
 import TokenName from 'components/TokenName';
 import { goToSend } from 'lib/send';
 import { formatDateTime, formatNumber } from 'lib/intl';
-import { stakeInfoQuery } from 'lib/session';
+import { stakeInfoQuery, userGenesisAtom } from 'lib/session';
+import { unstakePendingFor } from 'lib/staking';
 import { useAtomValue } from 'jotai';
 import { settingsAtom } from 'lib/settings';
 import { openModal } from 'lib/ui';
@@ -34,7 +35,10 @@ export default function AccountDetailsModal({ account }) {
   const { modern } = useTheme();
   const stakeInfo = stakeInfoQuery.use();
   //a pending unstake is changed only on the Staking page
-  const unstaking = !!useAtomValue(settingsAtom).stopStakingAfterUnstake;
+  const unstaking = unstakePendingFor(
+    useAtomValue(settingsAtom).stopStakingAfterUnstake,
+    useAtomValue(userGenesisAtom)
+  );
   if (modern) return <ModernAccountDetails account={account} stakeInfo={stakeInfo} unstaking={unstaking} />;
   return (
     <ControlledModal>

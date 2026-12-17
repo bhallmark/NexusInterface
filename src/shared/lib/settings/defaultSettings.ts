@@ -104,7 +104,8 @@ export type Settings = {
   } | null;
   consoleCliSyntax: boolean;
   dontAskToStartStaking: boolean;
-  stopStakingAfterUnstake: boolean;
+  //genesis of the user who asked for it, false when none
+  stopStakingAfterUnstake: string | boolean;
   stayLoggedIn: boolean;
   lastCheckForUpdates: number | undefined;
 };

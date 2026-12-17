@@ -354,10 +354,20 @@ export const stakingAtom = atom(
   (get) => !!get(stakeInfoQuery.valueAtom)?.staking
 );
 
+//Start staking restarted the core and logged the user out, the next login must still unlock staking
+let stakingRequested = false;
+export const requestStakingOnNextLogin = () => {
+  stakingRequested = true;
+};
+
 async function shouldUnlockStaking(auto = false) {
   const { enableStaking, dontAskToStartStaking } = store.get(settingsAtom);
   if (store.get(liteModeAtom) || store.get(multiUserAtom) || !enableStaking) {
     return false;
+  }
+  if (stakingRequested) {
+    stakingRequested = false;
+    return true;
   }
 
   const stakeInfo = await queryClient.ensureQueryData<StakeInfo | null>({

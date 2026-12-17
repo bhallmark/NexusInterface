@@ -47,9 +47,13 @@ export default function StopStakingModal({
             <p>
               <strong>{__('Unstake, then stop')}</strong>
               {': '}
-              {__(
-                'requests your whole stake back and keeps staking until the next Trust transaction returns it to your available balance, then stops by itself.'
-              )}
+              {remote
+                ? __(
+                    'requests your whole stake back. It returns to your available balance with the next Trust transaction. The wallet cannot stop a remote core, so restart that core without staking after that.'
+                  )
+                : __(
+                    'requests your whole stake back and keeps staking until the next Trust transaction returns it to your available balance, then stops by itself.'
+                  )}
             </p>
             {!remote && <p>
               <strong>{__('Stop now')}</strong>
