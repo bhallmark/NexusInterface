@@ -5,6 +5,9 @@ import { consts, timing, animations } from 'styles';
 import { fade } from 'utils/color';
 
 import SyncStatus from './SyncStatus';
+import StakingStatus from './StakingStatus';
+import NetworkStatus from './NetworkStatus';
+import ConnectionStatus from './ConnectionStatus';
 import UserControl from './UserControl';
 import themeStyles from 'utils/themeStyles';
 
@@ -43,7 +46,10 @@ export default function StatusIcons() {
   const { modern } = useTheme();
   return (
     <StatusIconsComponent>
+      <NetworkStatus />
+      <ConnectionStatus />
       {!modern && <SyncStatus />}
+      {!modern && <StakingStatus />}
       <UserControl />
     </StatusIconsComponent>
   );

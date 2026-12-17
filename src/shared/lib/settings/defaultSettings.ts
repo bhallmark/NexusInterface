@@ -16,7 +16,7 @@ const defaultPassword = crypto
   .update('pass')
   .digest('hex');
 
-export type OverviewDisplay = 'standard' | 'none' | 'miner';
+export type OverviewDisplay = 'dashboard' | 'standard' | 'none' | 'miner';
 export type AddressStyle = 'segmented' | 'raw' | 'truncateMiddle';
 
 export type Settings = {
@@ -83,6 +83,8 @@ export type Settings = {
   acceptedAgreement: boolean;
   bootstrapSuggestionDisabled: boolean;
   liteModeNoticeDisabled: boolean;
+  preReleaseNoticeSeenVersion: string;
+  testnetIndicator: Array<'tag' | 'color' | 'banner' | 'icon'>;
   windowWidth: number;
   windowHeight: number;
   windowX: number | undefined;
@@ -94,8 +96,16 @@ export type Settings = {
   // If false, show Create new user modal instead of Login
   // modal automatically when core is connected
   firstCreateNewUserShown: boolean;
+  //account sent with profiles/create/master, waiting for its first block
+  pendingRegistration: {
+    username: string;
+    startedAt: number;
+    confirmedAt?: number;
+  } | null;
   consoleCliSyntax: boolean;
   dontAskToStartStaking: boolean;
+  stopStakingAfterUnstake: boolean;
+  stayLoggedIn: boolean;
   lastCheckForUpdates: number | undefined;
 };
 
@@ -167,6 +177,8 @@ export const defaultSettings: Settings = {
   acceptedAgreement: false,
   bootstrapSuggestionDisabled: false,
   liteModeNoticeDisabled: false,
+  preReleaseNoticeSeenVersion: '',
+  testnetIndicator: ['tag', 'color'],
   windowWidth: 1200,
   windowHeight: 800,
   windowX: undefined,
@@ -178,8 +190,11 @@ export const defaultSettings: Settings = {
   // If false, show Create new user modal instead of Login
   // modal automatically when core is connected
   firstCreateNewUserShown: false,
+  pendingRegistration: null,
   consoleCliSyntax: true,
   dontAskToStartStaking: false,
+  stopStakingAfterUnstake: false,
+  stayLoggedIn: false,
   lastCheckForUpdates: undefined,
 };
 

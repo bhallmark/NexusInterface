@@ -2,7 +2,12 @@ import { ipcRenderer } from 'electron';
 import log from 'electron-log';
 
 import { store } from 'lib/store';
-import { loadNexusConf, coreConfigAtom } from 'lib/coreConfig';
+import {
+  loadNexusConf,
+  coreConfigAtom,
+  ensureFreeApiPorts,
+  CoreConfig,
+} from 'lib/coreConfig';
 import { coreInfoPausedAtom } from 'lib/coreInfo';
 import { callAPI } from 'lib/api';
 import { updateSettings, settingsAtom } from 'lib/settings';
@@ -12,6 +17,9 @@ import { defaultCoreDataDir } from 'consts/paths';
 import fs from 'fs';
 import { rm as deleteDirectory } from 'fs/promises';
 import * as path from 'path';
+
+const killWaitSeconds = 30;
+const stopAnswerSeconds = 15;
 
 /**
  * Start Nexus Core
@@ -30,7 +38,7 @@ export const startCore = async () => {
   }
 
   // Load config
-  const conf = await loadNexusConf();
+  let conf: CoreConfig = await loadNexusConf();
   store.set(coreConfigAtom, conf);
 
   // Check if core's already running
@@ -40,6 +48,10 @@ export const startCore = async () => {
     );
     return;
   }
+
+  // Move the API to free ports if another program holds them
+  conf = await ensureFreeApiPorts(conf);
+  store.set(coreConfigAtom, conf);
   // if (settings.clearPeers) {
   //   if (fs.existsSync(path.join(conf.dataDir, 'addr.bak'))) {
   //     await deleteDirectory(path.join(conf.dataDir, 'addr.bak'));
@@ -145,7 +157,11 @@ export const stopCore = async (forRestart?: boolean) => {
   log.info('Core Manager: Stop function called');
   const { manualDaemon } = store.get(settingsAtom);
   try {
-    await callAPI('system/stop');
+    //a hung core never answers the stop, go on to the kill after a short wait
+    await Promise.race([
+      callAPI('system/stop').catch(() => {}),
+      sleep(stopAnswerSeconds * 1000),
+    ]);
 
     // Wait for core to gracefully stop for 10 seconds
     let coreStillRunning;
@@ -164,6 +180,17 @@ export const stopCore = async (forRestart?: boolean) => {
 
     if (coreStillRunning) {
       await ipcRenderer.invoke('kill-core-process');
+      //a hung core can take a while to exit, starting before that skips the start
+      for (let i = 0; i < killWaitSeconds; i++) {
+        await sleep(1000);
+        if (!(await ipcRenderer.invoke('check-core-running'))) {
+          log.info(`Core Manager: Core exited ${i + 1} seconds after kill`);
+          break;
+        }
+        if (i === killWaitSeconds - 1) {
+          log.warn('Core Manager: Core still running after kill');
+        }
+      }
     }
   } catch (err) {}
 

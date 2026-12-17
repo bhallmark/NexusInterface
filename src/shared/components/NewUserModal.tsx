@@ -1,5 +1,4 @@
 import { modalSurface } from 'utils/modalStyles';
-import { useEffect, useRef } from 'react';
 import styled from '@emotion/styled';
 import { useTheme } from '@emotion/react';
 import { fade, luminosity } from 'utils/color';
@@ -10,18 +9,11 @@ import FormField from 'components/FormField';
 import LoginModal from 'components/LoginModal';
 import Spinner from 'components/Spinner';
 import FieldSet from 'components/FieldSet';
-import BackgroundTask, { BackgroundTaskProps } from 'components/BackgroundTask';
+import CoreNotReady, { useCoreNotReady } from 'components/CoreNotReady';
 import { formSubmit, checkAll, required, minChars } from 'lib/form';
-import { blocksAtom } from 'lib/coreInfo';
 import { callAPI } from 'lib/api';
-import {
-  showNotification,
-  openModal,
-  showBackgroundTask,
-  isModalOpen,
-} from 'lib/ui';
-import { store } from 'lib/store';
-import { loggedInAtom } from 'lib/session';
+import { openModal } from 'lib/ui';
+import { startRegistration } from 'lib/registration';
 import { confirmPasswordPin } from 'lib/dialog';
 import UT from 'lib/usageTracking';
 
@@ -113,6 +105,7 @@ const initialValues = {
 
 export default function NewUserModal() {
   const { modern } = useTheme();
+  const notReady = useCoreNotReady();
   return (
     <CreateDialog maxWidth={500}>
       {(closeModal) => (
@@ -121,6 +114,9 @@ export default function NewUserModal() {
             {modern ? <><div className="brand">Nexus Wallet</div><h1>{__('Create new user')}</h1><p>{__('Choose your credentials to get started.')}</p></> : __('Create new user')}
           </CreateHeader>
           <CreateBody>
+            {notReady ? (
+              <CoreNotReady reason={notReady} action="create" />
+            ) : (
             <Form
               name="new_user"
               initialValues={initialValues}
@@ -147,9 +143,7 @@ export default function NewUserModal() {
                   UT.CreateUserAccount();
                   closeModal();
                   form.restart();
-                  showBackgroundTask(UserConfirmBackgroundTask, {
-                    username,
-                  });
+                  startRegistration(username);
                 },
                 errorMessage: __('Error creating user'),
               })}
@@ -240,62 +234,10 @@ export default function NewUserModal() {
                 </>
               )}
             />
+            )}
           </CreateBody>
         </>
       )}
     </CreateDialog>
-  );
-}
-
-function UserConfirmBackgroundTask({
-  username,
-  ...rest
-}: BackgroundTaskProps & { username: string }) {
-  const closeTaskRef = useRef(() => {});
-  useEffect(
-    () =>
-      store.sub(blocksAtom, () => {
-        async () => {
-          const result = await callAPI('profiles/status/master', {
-            username,
-          });
-          if (result?.confirmed) {
-            closeTaskRef.current?.();
-            showNotification(
-              __(
-                'User <b>%{username}</b> has been successfully registered',
-                {
-                  username,
-                },
-                {
-                  b: (text) => (
-                    <span>
-                      &nbsp;<strong>{text}</strong>&nbsp;
-                    </span>
-                  ),
-                }
-              ),
-              'success'
-            );
-            if (!store.get(loggedInAtom) && !isModalOpen(LoginModal)) {
-              openModal(LoginModal);
-            }
-          }
-        };
-      }),
-    []
-  );
-
-  return (
-    <BackgroundTask
-      assignClose={(close) => (closeTaskRef.current = close)}
-      onClick={undefined}
-      style={{ cursor: 'default' }}
-      {...rest}
-    >
-      {__(
-        'Waiting for user registration to be confirmed on Nexus blockchain...'
-      )}
-    </BackgroundTask>
   );
 }

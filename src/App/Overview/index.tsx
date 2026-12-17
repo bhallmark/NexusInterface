@@ -1,10 +1,10 @@
 import { default as UT } from 'lib/usageTracking';
 import { useCoreInfo } from 'lib/coreInfo';
-import { themeAtom } from 'lib/theme';
 import { settingsAtom } from 'lib/settings';
 // External
 import { useEffect, useRef } from 'react';
 import { useAtomValue } from 'jotai';
+import { useTheme } from '@emotion/react';
 import styled from '@emotion/styled';
 
 // Internal
@@ -19,8 +19,11 @@ import { NXSBalanceStat } from './BalanceStats';
 import { StatWrapper } from './Stat';
 import { fade } from 'utils/color';
 import themeStyles from 'utils/themeStyles';
-import { useTheme } from '@emotion/react';
 import SyncStatus from '../Header/StatusIconsTritium/SyncStatus';
+import { Settings } from 'lib/settings';
+import Dashboard from './Dashboard';
+import ModuleNotices from './ModuleNotices';
+import ClaimableNotice from './ClaimableNotice';
 
 __ = __context('Overview');
 
@@ -176,7 +179,8 @@ export default function Overview() {
   const { modern } = useTheme();
   const settings = useAtomValue(settingsAtom);
   const mapLayout = modern && (settings.modernOverviewLayout || 'map') === 'map';
-  const theme = useAtomValue(themeAtom);
+  //the active theme, so the testnet colours reach the globe too
+  const theme = useTheme();
   const coreInfo = useCoreInfo();
   const connections = coreInfo?.connections;
   const blocks = coreInfo?.blocks;
@@ -193,7 +197,17 @@ export default function Overview() {
   });
 
   if (settings.overviewDisplay === 'none') {
-    return <OverviewPage>{modern && <GridTracers />}</OverviewPage>;
+    return (
+      <OverviewPage>
+        {modern && <GridTracers />}
+        <ClaimableNotice />
+        <ModuleNotices floating />
+      </OverviewPage>
+    );
+  }
+
+  if (settings.overviewDisplay === 'dashboard') {
+    return <Dashboard />;
   }
 
   return (
@@ -234,6 +248,8 @@ export default function Overview() {
       </Stats>}
       {!mapLayout && !!showingGlobe && <GlobeCaption>{__('Global peer network')}</GlobeCaption>}
       {!mapLayout && <InterfaceVersion>{__('Interface version')}: {APP_VERSION}</InterfaceVersion>}
+      <ClaimableNotice />
+      <ModuleNotices floating />
     </OverviewPage>) : (<OverviewPage>
       {!!showingGlobe && (
         <Globe
@@ -250,6 +266,8 @@ export default function Overview() {
       )}
 
       <Stats showingGlobe={showingGlobe} />
+      <ClaimableNotice />
+      <ModuleNotices floating />
     </OverviewPage>)
   );
 }

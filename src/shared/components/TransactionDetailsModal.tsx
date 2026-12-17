@@ -7,10 +7,14 @@ import ControlledModal from 'components/ControlledModal';
 import Button from 'components/Button';
 import InfoField from 'components/InfoField';
 import WaitingMessage from 'components/WaitingMessage';
+import NexusAddress from 'components/NexusAddress';
+import ExplorerLink from 'components/ExplorerLink';
+import ContractDetailsModal from 'components/ContractDetailsModal';
 import { callAPI, Transaction } from 'lib/api';
 import { openErrorDialog } from 'lib/dialog';
-import { formatDateTime } from 'lib/intl';
 import { fade } from 'utils/color';
+import { openModal } from 'lib/ui';
+import { formatDateTime, formatNumber } from 'lib/intl';
 
 __ = __context('TransactionDetails');
 
@@ -48,7 +52,7 @@ const timeFormatOptions = {
 
 export default function TransactionDetailsModal({ txid }) {
   const theme = useTheme();
-  const [transaction, setTransaction] = useState(null);
+  const [transaction, setTransaction] = useState<Transaction | null>(null);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -129,8 +133,35 @@ export default function TransactionDetailsModal({ txid }) {
               {transaction.confirmations}
             </InfoField>
             <InfoField label={__('Transaction ID')}>
-              <span className="monospace">{transaction.txid}</span>
+              <NexusAddress
+                type="truncateMiddle"
+                address={transaction.txid}
+                copyable
+              />
+              <ExplorerLink id={transaction.txid} className="mt0_4" />
             </InfoField>
+            {!!transaction.contracts?.length && (
+              <InfoField label={__('Contracts')}>
+                {transaction.contracts.map((contract) => (
+                  <div key={contract.id}>
+                    <Button
+                      skin="hyperlink"
+                      onClick={() => {
+                        openModal(ContractDetailsModal, {
+                          contract,
+                          txid: transaction.txid,
+                        });
+                      }}
+                    >
+                      {contract.OP}
+                      {typeof contract.amount === 'number' && contract.amount
+                        ? ' - ' + formatNumber(contract.amount, 6)
+                        : ''}
+                    </Button>
+                  </div>
+                ))}
+              </InfoField>
+            )}
           </>
         ) : (
           <WaitingMessage>

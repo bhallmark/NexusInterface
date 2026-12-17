@@ -16,7 +16,7 @@ import TokenName from 'components/TokenName';
 
 const isConfirmed = (tx: Transaction) => !!tx.confirmations;
 
-const txCountPerPage = 10;
+export const txCountPerPage = 10;
 
 interface BalanceChange {
   ticker?: string;
@@ -26,7 +26,7 @@ interface BalanceChange {
 
 type TimeSpan = 'week' | 'month' | 'year';
 
-const getBalanceChanges = (tx: Transaction) =>
+export const getBalanceChanges = (tx: Transaction) =>
   tx.contracts
     ? tx.contracts.reduce((changes, contract) => {
         const sign = getDeltaSign(contract);
@@ -171,9 +171,22 @@ export function prepareTransactions() {
 }
 
 export const pageAtom = atom(1);
-export const addressQueryAtom = atom('');
-export const operationAtom = atom<ContractOP | null>(null);
-export const timeSpanAtom = atom<TimeSpan | null>(null);
+
+//changing a filter goes back to page 1, a later page may not exist for the new filter
+function filterAtom<T>(initialValue: T) {
+  const valueAtom = atom(initialValue);
+  return atom(
+    (get) => get(valueAtom),
+    (_get, set, value: T) => {
+      set(valueAtom, value);
+      set(pageAtom, 1);
+    }
+  );
+}
+
+export const addressQueryAtom = filterAtom('');
+export const operationAtom = filterAtom<ContractOP | null>(null);
+export const timeSpanAtom = filterAtom<TimeSpan | null>(null);
 
 export const transactionsQuery = jotaiQuery<Transaction[]>({
   condition: (get) => get(loggedInAtom),
@@ -205,6 +218,10 @@ export const transactionsQuery = jotaiQuery<Transaction[]>({
           );
           return transactions;
         } catch (err: any) {
+          //-11 session gone or no answer at all: a core restart, the header and login handle it
+          if (err?.code === -11 || (typeof err !== 'string' && !err?.code)) {
+            throw err;
+          }
           openErrorDialog({
             message: __('Error fetching transactions'),
             note:
@@ -267,3 +284,20 @@ export async function fetchAllTransactions({ signal, onProgress }: { signal?: Ab
 
 export const updatePage = (page: number) => store.set(pageAtom, page);
 export const loadTransactions = () => transactionsQuery.refetch();
+/** Latest transactions for the overview, separate from the paged and filtered list */
+export const recentTransactionsQuery = jotaiQuery<Transaction[]>({
+  condition: (get) => get(loggedInAtom),
+  getQueryConfig: (get) => ({
+    queryKey: ['recentTransactions', get(userGenesisAtom)],
+    queryFn: () =>
+      callAPI('profiles/transactions/master', {
+        verbose: 'summary',
+        limit: 5,
+      }),
+    staleTime: 300000,
+    refetchOnMount: 'always',
+    refetchInterval: ({ state: { data } }) =>
+      data?.some((tx) => !isConfirmed(tx)) ? 5000 : false,
+  }),
+  refetchTriggers: [txCountAtom],
+});

@@ -1,6 +1,6 @@
 import { useAtom } from 'jotai';
 import { moduleLayout } from 'utils/moduleStyles';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import styled from '@emotion/styled';
 import { useTheme } from '@emotion/react';
@@ -132,9 +132,9 @@ export default function Filters({ morePadding }) {
   // tokensQuery.use();
   // accountsQuery.use();
 
-  const debouncedSetAddressQuery = debounced(
-    (address) => setAddressQuery(address),
-    500
+  const debouncedSetAddressQuery = useMemo(
+    () => debounced((address: string) => setAddressQuery(address), 500),
+    [setAddressQuery]
   );
 
   return (

@@ -25,7 +25,7 @@ const BalanceCards = styled.div(({ theme }) => ({
 
 const BalancesColumn = styled.div(({ theme }) => ({
   gridArea: 'balances',
-  padding: '0 30px',
+  padding: '0 20px',
   margin: '20px 0',
   borderRight: `1px solid ${theme.mixer(0.125)}`,
   overflowY: 'auto',
@@ -55,11 +55,10 @@ const BalancesWrapper = styled.div(({ theme }) => ({
 const Line = styled.div<{ bold?: boolean }>(
   {
     marginTop: '.6em',
-    '&::after': {
-      content: '""',
-      display: 'block',
-      clear: 'both',
-    },
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: '0.6em',
   },
   ({ theme }) => theme.modern && ({
     display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '6px 12px',
@@ -75,13 +74,15 @@ const Line = styled.div<{ bold?: boolean }>(
 
 const Label = styled.div({
   whiteSpace: 'nowrap',
-  float: 'left',
-}, ({ theme }) => theme.modern && ({ float: 'none', whiteSpace: 'normal' }));
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  minWidth: 0,
+}, ({ theme }) => theme.modern && ({ whiteSpace: 'normal', overflow: 'visible' }));
 
 const Value = styled.div({
   whiteSpace: 'nowrap',
-  float: 'right',
-}, ({ theme }) => theme.modern && ({ float: 'none', whiteSpace: 'normal', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }));
+  flexShrink: 0,
+}, ({ theme }) => theme.modern && ({ flexShrink: 1, whiteSpace: 'normal', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }));
 
 export default function Balances() {
   const { modern } = useTheme();

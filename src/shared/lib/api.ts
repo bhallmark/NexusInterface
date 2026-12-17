@@ -6,6 +6,21 @@ import { coreInfoQuery } from 'lib/coreInfo';
 import { activeSessionIdAtom } from 'lib/session';
 import { store } from 'lib/store';
 
+const requestTimeoutMs = 120000;
+
+export interface RequestSample {
+  endpoint: string;
+  ms: number;
+  //false = no answer at all (timeout, refused, dropped), an API error still counts as answered
+  answered: boolean;
+}
+const requestListeners: ((sample: RequestSample) => void)[] = [];
+export function addRequestListener(listener: (sample: RequestSample) => void) {
+  requestListeners.push(listener);
+}
+const notifyRequest = (sample: RequestSample) =>
+  requestListeners.forEach((listener) => listener(sample));
+
 const getDefaultOptions = ({
   apiSSL,
   ip,
@@ -71,6 +86,15 @@ function sendRequest({
         res.on('aborted', () => {
           reject(new Error('Aborted'));
         });
+
+        res.on('error', (err) => {
+          reject(err);
+        });
+      });
+
+      //a request the core never answers would stall its query's polling till restart
+      req.setTimeout(requestTimeoutMs, () => {
+        req.destroy(new Error('Request timed out'));
       });
 
       req.on('error', (err) => {
@@ -239,6 +263,8 @@ export interface StakeInfo {
   new: boolean;
   staking: boolean;
   change: boolean;
+  /** Pending stake change, new stake minus current stake */
+  amount?: number;
   pooled?: boolean;
   requested?: number;
   expires?: number;
@@ -793,7 +819,19 @@ async function callAPI(endpoint: string, customParams?: Record<string, any>) {
     path: `/${endpoint}`,
     ...getDefaultOptions(conf),
   };
-  return await sendRequest({ params, options, ssl: conf.apiSSL });
+  const start = Date.now();
+  try {
+    const result = await sendRequest({ params, options, ssl: conf.apiSSL });
+    notifyRequest({ endpoint, ms: Date.now() - start, answered: true });
+    return result;
+  } catch (err: any) {
+    notifyRequest({
+      endpoint,
+      ms: Date.now() - start,
+      answered: typeof err?.code === 'number',
+    });
+    throw err;
+  }
 }
 export { callAPI };
 

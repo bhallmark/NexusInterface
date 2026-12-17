@@ -478,7 +478,7 @@ export default class Globe extends Component {
           ...peer,
           params: {
             ...peer.params,
-            peerConnections: 1 + duplicateIndex.length,
+            peerConnections: duplicateIndex.length,
           },
         };
       })
@@ -492,8 +492,15 @@ export default class Globe extends Component {
         );
 
         // if not an internal duplicate and already exists
-        if (existIndex >= 0 && duplicateIndex === i) {
+        if (existIndex >= 0 && duplicateIndex === i &&
+            this.pointRegistry[existIndex].params.peerConnections === peer.params.peerConnections) {
           return this.pointRegistry[existIndex];
+        } else if (existIndex >= 0 && duplicateIndex === i) {
+          //node count changed: rebuild the pillar with its new height
+          this.allPoints.remove(this.pointRegistry[existIndex].pillar);
+          let newPoint = new Point(peer.lat, peer.lng, { ...peer.params, mapLayout: this.props.mapLayout });
+          this.allPoints.add(newPoint.pillar);
+          return newPoint;
         } else if (duplicateIndex === i) {
           let newPoint = new Point(peer.lat, peer.lng, { ...peer.params, mapLayout: this.props.mapLayout });
           this.allPoints.add(newPoint.pillar);
@@ -658,9 +665,9 @@ export default class Globe extends Component {
       .filter((arc) => {
         if (
           (arc.pointOne.lat === deadPoint.lat &&
-            arc.pointOne.lat === deadPoint.lat) ||
+            arc.pointOne.lng === deadPoint.lng) ||
           (arc.pointTwo.lat === deadPoint.lat &&
-            arc.pointTwo.lat === deadPoint.lat)
+            arc.pointTwo.lng === deadPoint.lng)
         )
           return arc;
       })

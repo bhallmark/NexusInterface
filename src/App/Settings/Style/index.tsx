@@ -42,12 +42,13 @@ const StyleSettings = styled.div(({ theme }) => theme.modern ? {
   '.theme-files button': { height: 34, padding: '0 12px', fontSize: 12, borderRadius: 8 },
 } : {});
 
-const overviewDisplays = [
-  { value: 'standard', display: 'Standard' },
-  { value: 'miner', display: 'Miner' },
+const overviewDisplays = (modern: boolean) => [
+  { value: 'standard', display: modern ? __('Overview (map or globe)') : __('Classic (globe)') },
+  { value: 'miner', display: __('Classic with mining stats') },
+  { value: 'dashboard', display: modern ? __('Cards dashboard') : __('Dashboard') },
   // { value: 'minimalist', display: 'Minimalist' },
   // { value: 'balHidden', display: 'Hidden Balance' },
-  { value: 'none', display: 'None' },
+  { value: 'none', display: __('Empty') },
 ];
 
 const addressStyleOptions = [
@@ -141,11 +142,16 @@ export default function SettingsStyle() {
         />
       </SettingsField>
 
-      <SettingsField className="app-setting select-setting" label={__('Overview Display')}>
+      <SettingsField className="app-setting select-setting"
+        label={__('Overview Display')}
+        subLabel={modern
+          ? __('Overview shows the peer map or globe with the wallet status. Cards dashboard shows balance, staking, network and recent transactions in cards.')
+          : __('Classic shows the globe with the stats around it. Dashboard shows balance, staking, network and recent transactions in cards.')}
+      >
         <Select className="preference-select" skin={modern ? 'filled-inverted' : 'underline'}
           value={settings.overviewDisplay}
           onChange={setOverviewDisplay}
-          options={overviewDisplays}
+          options={overviewDisplays(!!modern)}
           style={modern ? undefined : { maxWidth: 260 }}
         />
       </SettingsField>

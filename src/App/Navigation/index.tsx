@@ -8,7 +8,7 @@ import styled from '@emotion/styled';
 import Icon from 'components/Icon';
 import Tooltip from 'components/Tooltip';
 import ModuleIcon from 'components/ModuleIcon';
-
+import { claimCountAtom, contractsModuleAtom } from 'lib/claimable';
 
 import logoIcon from 'icons/logo.svg';
 import sendIcon from 'icons/send.svg';
@@ -139,6 +139,15 @@ const MenuToggle = styled.button(({ theme }) => ({
   },
   '&:hover': { background: fade(theme.primary, 0.9) },
 }));
+const NavLabel = styled.span({
+  fontSize: 11,
+  lineHeight: 1,
+  marginTop: 4,
+  maxWidth: 76,
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+});
 
 const Badge = styled.div(({ theme }) => ({
   position: 'absolute',
@@ -161,7 +170,7 @@ const Badge = styled.div(({ theme }) => ({
  * @param {*} { icon, children, ...rest }
  * @memberof Navigation
  */
-const NavItem = ({ icon, children, badge, expanded = false, ...rest }) => {
+const NavItem = ({ icon, children, badge = undefined, expanded = false, ...rest }: { icon: any; children: any; badge?: number; expanded?: boolean; [key: string]: any }) => {
   const { modern } = useTheme();
   return modern ? (<Tooltip.Trigger tooltip={expanded ? undefined : children} position="right">
     <NavLinkItem aria-label={children} {...rest}>
@@ -169,12 +178,13 @@ const NavItem = ({ icon, children, badge, expanded = false, ...rest }) => {
       <span className="nav-label">{children}</span>
       {!!badge && <Badge>{badge}</Badge>}
     </NavLinkItem>
-  </Tooltip.Trigger>) : (<Tooltip.Trigger tooltip={children} position="top">
+  </Tooltip.Trigger>) : (
     <NavLinkItem {...rest}>
       <Icon icon={icon} />
+      <NavLabel>{children}</NavLabel>
       {!!badge && <Badge>{badge}</Badge>}
     </NavLinkItem>
-  </Tooltip.Trigger>);
+  );
 };
 
 /**
@@ -183,25 +193,37 @@ const NavItem = ({ icon, children, badge, expanded = false, ...rest }) => {
  * @param {*} { module }
  * @memberof Navigation
  */
-const ModuleNavItem = ({ module, expanded = false }) => {
+const ModuleNavItem = ({ module, badge = undefined, expanded = false }: { module: any; badge?: number; expanded?: boolean }) => {
   const { modern } = useTheme();
   return modern ? (<Tooltip.Trigger tooltip={expanded ? undefined : module.info.displayName} position="right">
     <NavLinkItem aria-label={module.info.displayName} to={`/Modules/${module.info.name}`}>
       <ModuleIcon module={module} style={{ fontSize: 22, flexShrink: 0 }} />
       <span className="nav-label">{module.info.displayName}</span>
+      {!!badge && <Badge>{badge}</Badge>}
     </NavLinkItem>
   </Tooltip.Trigger>) : (<Tooltip.Trigger tooltip={module.info.displayName} position="top">
     <NavLinkItem to={`/Modules/${module.info.name}`}>
       <ModuleIcon module={module} />
+      <NavLabel>{module.info.displayName}</NavLabel>
+      {!!badge && <Badge>{badge}</Badge>}
     </NavLinkItem>
   </Tooltip.Trigger>);
 };
 
 function ModuleNavItems({ expanded = false }) {
   const modules = useAtomValue(modulesAtom);
+  const contractsModule = useAtomValue(contractsModuleAtom);
+  const claimCount = useAtomValue(claimCountAtom);
   return Object.values(modules)
     .filter((module) => module.enabled && module.info.type === 'app')
-    .map((module) => <ModuleNavItem key={module.info.name} module={module} expanded={expanded} />);
+    .map((module) => (
+      <ModuleNavItem
+        key={module.info.name}
+        module={module}
+        expanded={expanded}
+        badge={module === contractsModule && claimCount ? claimCount : undefined}
+      />
+    ));
 }
 
 /**
