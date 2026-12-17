@@ -129,6 +129,8 @@ function useWalletPreview(owner, enabled) {
   }, () => { recentTransactionsQuery.refetch(); balancesQuery.refetch(); }];
 }
 
+const maxPreviewWaitMs = 3000;
+
 export default function MapOverview({ children }) {
   const connected = useCoreConnected();
   const loggedIn = useAtomValue(loggedInAtom);
@@ -137,7 +139,16 @@ export default function MapOverview({ children }) {
   const owner = useAtomValue(userGenesisAtom);
   const settings = useAtomValue(settingsAtom);
   const [preview, retry] = useWalletPreview(owner, loggedIn && connected);
-  const waitingForPreview = loggedIn && connected && (!preview.owner || preview.loading);
+  const previewLoading = loggedIn && connected && (!preview.owner || preview.loading);
+  //a slow core must not leave the whole overview blank, after a few seconds show it with "Loading" in the activity panel
+  const [waitedEnough, setWaitedEnough] = useState(false);
+  useEffect(() => {
+    setWaitedEnough(false);
+    if (!previewLoading) return undefined;
+    const timer = setTimeout(() => setWaitedEnough(true), maxPreviewWaitMs);
+    return () => clearTimeout(timer);
+  }, [previewLoading, owner]);
+  const waitingForPreview = previewLoading && !waitedEnough;
   const [layoutReady, setLayoutReady] = useState(false);
   useEffect(() => {
     setLayoutReady(false);
