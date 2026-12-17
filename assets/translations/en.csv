@@ -1298,3 +1298,545 @@ Globe connection color,Globe connection color,Settings.Style
 Connection arcs between peers on the globe.,Connection arcs between peers on the globe.,Settings.Style
 Theme files,Theme files,Settings.Style
 "Enter a valid phone number with 7 to 15 digits, optionally starting with + and a country code.","Enter a valid phone number with 7 to 15 digits, optionally starting with + and a country code.",AddEditContact
+Failed to connect to Nexus Core. Retrying...,Failed to connect to Nexus Core. Retrying...,
+Please login to view this module,Please login to view this module,
+Login required,Login required,
+My addresses for this contact,My addresses for this contact,AddEditContact
+Contact addresses,Contact addresses,AddEditContact
+Address (optional),Address (optional),AddEditContact
+Add address,Add address,AddEditContact
+Nexus addresses,Nexus addresses,AddEditContact
+Contact information,Contact information,AddEditContact
+Recent transactions,Recent transactions,AddressBook
+Loading transactions...,Loading transactions...,AddressBook
+Unable to load activity. Reopen this tab to try again.,Unable to load activity. Reopen this tab to try again.,AddressBook
+No transactions found,No transactions found,AddressBook
+Details,Details,AddressBook
+Wallet addresses,Wallet addresses,AddressBook
+Activity,Activity,AddressBook
+Phone,Phone,AddressBook
+Local time,Local time,AddressBook
+Nexus contact,Nexus contact,AddressBook
+More contact actions,More contact actions,AddressBook
+Contact details,Contact details,AddressBook
+Add details,Add details,AddressBook
+Not added,Not added,AddressBook
+Add address,Add address,AddressBook
+No saved addresses,No saved addresses,AddressBook
+My address,My address,AddressBook
+Copy address,Copy address,AddressBook
+Address has been copied to clipboard,Address has been copied to clipboard,AddressBook
+Send,Send,AddressBook
+Edit note,Edit note,AddressBook
+Add note,Add note,AddressBook
+No notes added,No notes added,AddressBook
+Imported %{count} contacts; skipped %{skipped} existing names.,Imported %{count} contacts; skipped %{skipped} existing names.,AddressBook
+Unable to import contacts,Unable to import contacts,AddressBook
+Address Book,Address Book,AddressBook
+Manage trusted contacts and wallet destinations,Manage trusted contacts and wallet destinations,AddressBook
+New Contact,New Contact,AddressBook
+Importing...,Importing...,AddressBook
+Import,Import,AddressBook
+Export,Export,AddressBook
+Import address book JSON,Import address book JSON,AddressBook
+Contacts,Contacts,AddressBook
+1 contact,1 contact,AddressBook
+%{count} contacts,%{count} contacts,AddressBook
+Search contacts,Search contacts,AddressBook
+Search contacts...,Search contacts...,AddressBook
+Filter contacts,Filter contacts,AddressBook
+All Contacts,All Contacts,AddressBook
+With address,With address,AddressBook
+With email,With email,AddressBook
+With phone,With phone,AddressBook
+1 address,1 address,AddressBook
+%{count} addresses,%{count} addresses,AddressBook
+No matching contacts,No matching contacts,AddressBook
+Keep your trusted contacts in one place,Keep your trusted contacts in one place,AddressBook
+Save wallet addresses for quick sending,Save wallet addresses for quick sending,AddressBook
+Add notes to keep track of contacts,Add notes to keep track of contacts,AddressBook
+Import or export your address book,Import or export your address book,AddressBook
+Select a contact to view details,Select a contact to view details,AddressBook
+Minimize,Minimize,Bootstrap
+Current credentials,Current credentials,ChangePassword&PIN
+New credentials,New credentials,ChangePassword&PIN
+Cancel,Cancel,ChangePassword&PIN
+Choose the register this name points to.,Choose the register this name points to.,ChangeRegisterAddress
+Enter the full register address to link to this name.,Enter the full register address to link to this name.,ChangeRegisterAddress
+Cancel,Cancel,ChangeRegisterAddress
+Core connected,Core connected,Console
+Connecting to Core,Connecting to Core,Console
+Core disconnected,Core disconnected,Console
+Core version,Core version,Console
+Unavailable,Unavailable,Console
+Clear Output,Clear Output,Console
+Contract #,Contract #,ContractDetails
+From,From,ContractDetails
+To,To,ContractDetails
+Close,Close,ContractDetails
+Field %{number},Field %{number},CreateAsset
+Leave blank to create an unnamed asset.,Leave blank to create an unnamed asset.,CreateAsset
+Add the fields that describe your asset. Enable Mutable for values you want to edit later.,Add the fields that describe your asset. Enable Mutable for values you want to edit later.,CreateAsset
+Cancel,Cancel,CreateAsset
+Cancel,Cancel,CreateName
+Cancel,Cancel,CreateNamespace
+No trades listed for this token.,No trades listed for this token.,DEX
+Waiting for market data,Waiting for market data,DEX
+Chart type,Chart type,DEX
+Chart,Chart,DEX
+Depth,Depth,DEX
+Latest candle,Latest candle,DEX
+Candle interval,Candle interval,DEX
+Chart style,Chart style,DEX
+Candlesticks,Candlesticks,DEX
+Line chart,Line chart,DEX
+Restore chart,Restore chart,DEX
+Expand chart,Expand chart,DEX
+Observed midpoint OHLC chart,Observed midpoint OHLC chart,DEX
+Midpoint,Midpoint,DEX
+Order book depth chart,Order book depth chart,DEX
+Bids,Bids,DEX
+Asks,Asks,DEX
+DEX,DEX,DEX
+Nexus token,Nexus token,DEX
+Unable to load all markets.,Unable to load all markets.,DEX
+Execution history is unavailable from the connected core.,Execution history is unavailable from the connected core.,DEX
+Market feed unavailable. Retrying automatically.,Market feed unavailable. Retrying automatically.,DEX
+Network fees may apply. Orders are filled in full; funds committed to an open order are unavailable until it is filled or cancelled.,Network fees may apply. Orders are filled in full; funds committed to an open order are unavailable until it is filled or cancelled.,DEX
+Continue,Continue,DEX
+Cancel,Cancel,DEX
+Account or market changed. Review the trade again.,Account or market changed. Review the trade again.,DEX
+The core did not confirm this request. Refresh your orders before retrying.,The core did not confirm this request. Refresh your orders before retrying.,DEX
+Transaction submitted,Transaction submitted,DEX
+Request accepted by the core. Refresh orders to check its status.,Request accepted by the core. Refresh orders to check its status.,DEX
+Request failed. Refresh orders before retrying.,Request failed. Refresh orders before retrying.,DEX
+Buy,Buy,DEX
+Sell,Sell,DEX
+Spend,Spend,DEX
+price,price,DEX
+From,From,DEX
+To,To,DEX
+Select the matching Buy/Sell side and both accounts first.,Select the matching Buy/Sell side and both accounts first.,DEX
+Insufficient available balance,Insufficient available balance,DEX
+receive,receive,DEX
+Order,Order,DEX
+Pair,Pair,DEX
+Side,Side,DEX
+Amount,Amount,DEX
+Filled,Filled,DEX
+Price,Price,DEX
+token,token,DEX
+Status,Status,DEX
+Order time,Order time,DEX
+Action,Action,DEX
+Open,Open,DEX
+Cancel order,Cancel order,DEX
+Loading executions...,Loading executions...,DEX
+No executed orders to display.,No executed orders to display.,DEX
+Time,Time,DEX
+Size,Size,DEX
+Side of the trader filling the order,Side of the trader filling the order,DEX
+NXS,NXS,DEX
+Ask,Ask,DEX
+Bid,Bid,DEX
+Unable to load all token pairs. Showing available pairs.,Unable to load all token pairs. Showing available pairs.,DEX
+Volume is unavailable for some pairs; those pairs appear last.,Volume is unavailable for some pairs; those pairs appear last.,DEX
+Displayed data may be out of date.,Displayed data may be out of date.,DEX
+Market,Market,DEX
+Loading markets...,Loading markets...,DEX
+Select a pair,Select a pair,DEX
+No token pairs available,No token pairs available,DEX
+Market statistics,Market statistics,DEX
+Best bid,Best bid,DEX
+Best ask,Best ask,DEX
+Spread as a percentage of the bid/ask midpoint,Spread as a percentage of the bid/ask midpoint,DEX
+Spread,Spread,DEX
+24-hour volume is unavailable: the core does not provide a complete feed with execution times.,24-hour volume is unavailable: the core does not provide a complete feed with execution times.,DEX
+24h volume,24h volume,DEX
+Your open orders in this market,Your open orders in this market,DEX
+Open orders,Open orders,DEX
+Order book,Order book,DEX
+Loading orders...,Loading orders...,DEX
+No open orders to display.,No open orders to display.,DEX
+Total,Total,DEX
+Best 5 orders per side.,Best 5 orders per side.,DEX
+Recent trades,Recent trades,DEX
+"Executed orders from the core. Times refer to order creation, not execution.","Executed orders from the core. Times refer to order creation, not execution.",DEX
+Trade,Trade,DEX
+Select a market,Select a market,DEX
+Order side,Order side,DEX
+Spend NXS to receive %{token}.,Spend NXS to receive %{token}.,DEX
+Spend %{token} to receive NXS.,Spend %{token} to receive NXS.,DEX
+Create an NXS account to trade this pair.,Create an NXS account to trade this pair.,DEX
+Create NXS account,Create NXS account,DEX
+Fund the selected sending account before placing an order.,Fund the selected sending account before placing an order.,DEX
+Available to spend,Available to spend,DEX
+Select account,Select account,DEX
+Amount to spend,Amount to spend,DEX
+MAX,MAX,DEX
+Limit price,Limit price,DEX
+Estimated receive,Estimated receive,DEX
+Order type,Order type,DEX
+Limit / full fill,Limit / full fill,DEX
+Receiving amounts round down to token precision. Keep additional NXS for network fees. Orders do not fill automatically.,Receiving amounts round down to token precision. Keep additional NXS for network fees. Orders do not fill automatically.,DEX
+Review buy order,Review buy order,DEX
+Review sell order,Review sell order,DEX
+Your orders,Your orders,DEX
+My open orders,My open orders,DEX
+Order history,Order history,DEX
+Full fill,Full fill,DEX
+Updated,Updated,DEX
+Waiting for market,Waiting for market,DEX
+Refreshes every 15s,Refreshes every 15s,DEX
+Executed orders only. Times refer to order creation; cancelled orders are not included.,Executed orders only. Times refer to order creation; cancelled orders are not included.,DEX
+Cancel,Cancel,EditAsset
+Staking,Staking,Header
+Waiting for network,Waiting for network,Header
+Account menu,Account menu,Header
+Wallets,Wallets,Header
+DEX,DEX,Header
+Registry,Registry,Header
+Send,Send,Header
+Transactions,Transactions,Header
+Address book,Address book,Header
+Settings,Settings,Header
+Console,Console,Header
+User,User,Header
+Modules,Modules,Header
+Overview,Overview,Header
+Nexus,Nexus,Header
+Unable to apply this mode. Please try again.,Unable to apply this mode. Please try again.,LiteModeNotice
+Choose your wallet mode,Choose your wallet mode,LiteModeNotice
+Start with the experience that works for you.,Start with the experience that works for you.,LiteModeNotice
+A lighter way to use your wallet.,A lighter way to use your wallet.,LiteModeNotice
+Faster synchronization,Faster synchronization,LiteModeNotice
+Lower memory and storage use,Lower memory and storage use,LiteModeNotice
+Mining and staking unavailable,Mining and staking unavailable,LiteModeNotice
+Use Lite mode,Use Lite mode,LiteModeNotice
+Full mode,Full mode,LiteModeNotice
+The complete blockchain experience.,The complete blockchain experience.,LiteModeNotice
+Mining and staking supported,Mining and staking supported,LiteModeNotice
+Stores the full blockchain,Stores the full blockchain,LiteModeNotice
+More resources and sync time required,More resources and sync time required,LiteModeNotice
+Use Full mode,Use Full mode,LiteModeNotice
+Applying wallet mode...,Applying wallet mode...,LiteModeNotice
+You can change your mode anytime in Settings / Core.,You can change your mode anytime in Settings / Core.,LiteModeNotice
+Show navigation,Show navigation,NavigationBar
+Navigation,Navigation,NavigationBar
+Collapse menu,Collapse menu,NavigationBar
+Expand menu,Expand menu,NavigationBar
+Wallets,Wallets,NavigationBar
+DEX,DEX,NavigationBar
+Staking,Staking,NavigationBar
+Registry,Registry,NavigationBar
+Create a separate account for NXS or a token. Add an optional name to make it easier to recognize.,Create a separate account for NXS or a token. Add an optional name to make it easier to recognize.,NewAccount
+Leave the name blank to create an unnamed account. Adding a name costs a NXS fee.,Leave the name blank to create an unnamed account. Adding a name costs a NXS fee.,NewAccount
+The token is selected for this account.,The token is selected for this account.,NewAccount
+"Choose NXS, select one of your tokens, or enter a token name or address.","Choose NXS, select one of your tokens, or enter a token name or address.",NewAccount
+Choose your credentials to get started.,Choose your credentials to get started.,NewUser
+Keep your credentials safe,Keep your credentials safe,NewUser
+Already have an account?,Already have an account?,NewUser
+My Balance,My Balance,Overview
+NXS Fiat Value,NXS Fiat Value,Overview
+Offline,Offline,Overview
+Synchronized,Synchronized,Overview
+Synchronizing,Synchronizing,Overview
+Total balance,Total balance,Overview
+Login Status,Login Status,Overview
+Signed in,Signed in,Overview
+Signed out,Signed out,Overview
+Blockchain sync,Blockchain sync,Overview
+Network peers,Network peers,Overview
+%{count} Connected,%{count} Connected,Overview
+Global peer network,Global peer network,Overview
+Connected nodes,Connected nodes,Overview
+● LIVE,● LIVE,Overview
+OFFLINE,OFFLINE,Overview
+Quick actions,Quick actions,Overview
+Send NXS,Send NXS,Overview
+Receive NXS,Receive NXS,Overview
+Address Book,Address Book,Overview
+Network health,Network health,Overview
+Core connection,Core connection,Overview
+Connected,Connected,Overview
+Last block,Last block,Overview
+Peer stability,Peer stability,Overview
+Recent activity,Recent activity,Overview
+View all transactions,View all transactions,Overview
+Sign in to view recent activity,Sign in to view recent activity,Overview
+Waiting for Core,Waiting for Core,Overview
+Unable to load recent activity,Unable to load recent activity,Overview
+Retry,Retry,Overview
+Received,Received,Overview
+Sent,Sent,Overview
+Transaction,Transaction,Overview
+Wallet insights,Wallet insights,Overview
+Available balance,Available balance,Overview
+Staked balance,Staked balance,Overview
+Unconfirmed balance,Unconfirmed balance,Overview
+Private,Private,Overview
+Testnet,Testnet,Overview
+Wallet accounts,Wallet accounts,Overview
+Saved contacts,Saved contacts,Overview
+Loading...,Loading...,Overview
+Inactive,Inactive,Overview
+Awaiting sync,Awaiting sync,Overview
+Active,Active,Overview
+Staking status,Staking status,Overview
+Login status,Login status,Overview
+Tokens held,Tokens held,Overview
+"Number of custom tokens with a positive balance, excluding NXS.","Number of custom tokens with a positive balance, excluding NXS.",Overview
+%{count} peers connected,%{count} peers connected,Overview
+Waiting for network,Waiting for network,Overview
+Peer visualization unavailable or disabled in Style settings.,Peer visualization unavailable or disabled in Style settings.,Overview
+Interface version,Interface version,Overview
+Review transaction,Review transaction,PreviewTransaction
+Confirm with your PIN,Confirm with your PIN,PreviewTransaction
+MAX,MAX,Send
+Choose a saved address,Choose a saved address,Send
+Search contacts,Search contacts,Send
+Search contacts...,Search contacts...,Send
+No saved addresses found,No saved addresses found,Send
+Cancel,Cancel,Send
+"Most everyday Nexus transfers are free when at least 10 seconds have passed since your previous transaction. Faster transactions can incur a fee of 0.01 NXS per payment contract. Creating tokens, names, namespaces or data registers, and executing complex conditions, can also incur fees.","Most everyday Nexus transfers are free when at least 10 seconds have passed since your previous transaction. Faster transactions can incur a fee of 0.01 NXS per payment contract. Creating tokens, names, namespaces or data registers, and executing complex conditions, can also incur fees.",Send
+Unavailable,Unavailable,Send
+Send NXS,Send NXS,Send
+Transfer NXS securely between accounts and addresses,Transfer NXS securely between accounts and addresses,Send
+Clear All,Clear All,Send
+Source account,Source account,Send
+Available balance,Available balance,Send
+Recipient,Recipient,Send
+Remove,Remove,Send
+Address Book,Address Book,Send
+Add another recipient,Add another recipient,Send
+Transaction preview,Transaction preview,Send
+Sending,Sending,Send
+Network fee,Network fee,Send
+Total to debit,Total to debit,Send
+Remaining balance,Remaining balance,Send
+Your default NXS account has insufficient funds for the estimated fee.,Your default NXS account has insufficient funds for the estimated fee.,Send
+The transfer amount exceeds your available balance.,The transfer amount exceeds your available balance.,Send
+Review transaction,Review transaction,Send
+Send funds,Send funds,Send
+"Transfer to a Nexus name, address, or saved contact.","Transfer to a Nexus name, address, or saved contact.",Send
+Choose your source,Choose your source,Send
+Add recipients and amounts,Add recipients and amounts,Send
+Add payment references or set a transaction expiry.,Add payment references or set a transaction expiry.,Send
+You’ll review the details before confirming your transfer.,You’ll review the details before confirming your transfer.,Send
+Current credentials,Current credentials,SetRecoveryPhrase
+Number of words,Number of words,SetRecoveryPhrase
+General,General,Settings.Application
+Open the wallet when the operating system starts.,Open the wallet when the operating system starts.,Settings.Application
+Updates,Updates,Settings.Application
+Privacy and preferences,Privacy and preferences,Settings.Application
+Advanced,Advanced,Settings.Application
+Operation,Operation,Settings.Core
+Storage and diagnostics,Storage and diagnostics,Settings.Core
+Network and API,Network and API,Settings.Core
+Remote connection,Remote connection,Settings.Core
+Choose archive,Choose archive,Settings.Modules
+Choose directory,Choose directory,Settings.Modules
+Enable %{moduleName},Enable %{moduleName},Settings.Modules
+Cancel,Cancel,TokenizeAsset
+Copied,Copied,TransactionDetails
+Copy ID,Copy ID,TransactionDetails
+Close,Close,TransactionDetails
+Download as CSV,Download as CSV,Transactions
+Download current page,Download current page,Transactions
+Export the records shown on this page.,Export the records shown on this page.,Transactions
+Download all records,Download all records,Transactions
+Export all records matching your filters.,Export all records matching your filters.,Transactions
+All dates,All dates,Transactions
+All types,All types,Transactions
+Updated,Updated,Transactions
+Name created,Name created,Transactions
+Namespace created,Namespace created,Transactions
+Account created,Account created,Transactions
+Trust created,Trust created,Transactions
+Token created,Token created,Transactions
+Crypto register,Crypto register,Transactions
+Asset created,Asset created,Transactions
+Register created,Register created,Transactions
+Received,Received,Transactions
+Sent,Sent,Transactions
+Legacy transfer,Legacy transfer,Transactions
+Mining reward,Mining reward,Transactions
+Staking reward,Staking reward,Transactions
+Genesis reward,Genesis reward,Transactions
+Pool staking reward,Pool staking reward,Transactions
+Pool genesis reward,Pool genesis reward,Transactions
+Network fee,Network fee,Transactions
+Transferred,Transferred,Transactions
+Claimed,Claimed,Transactions
+Data appended,Data appended,Transactions
+Migrated,Migrated,Transactions
+Authorized,Authorized,Transactions
+Transaction,Transaction,Transactions
+Unable to export transactions,Unable to export transactions,Transactions
+Transactions History,Transactions History,Transactions
+"Review your transfers, account activity, and transaction status.","Review your transfers, account activity, and transaction status.",Transactions
+%{count} records,%{count} records,Transactions
+Preparing CSV: %{count} transactions,Preparing CSV: %{count} transactions,Transactions
+Retry,Retry,Transactions
+Date,Date,Transactions
+Activity,Activity,Transactions
+Account / Details,Account / Details,Transactions
+Amount,Amount,Transactions
+Status,Status,Transactions
+Confirmed,Confirmed,Transactions
+Pending,Pending,Transactions
+No transactions found,No transactions found,Transactions
+Showing %{count} of %{total},Showing %{count} of %{total},Transactions
+Showing %{count} records on this page,Showing %{count} records on this page,Transactions
+Previous page,Previous page,Transactions
+Next page,Next page,Transactions
+Total Balance,Total Balance,Transactions.Balances
+Staked,Staked,Transactions.Balances
+Pending,Pending,Transactions.Balances
+Balance breakdown,Balance breakdown,Transactions.Balances
+Cancel,Cancel,TransferAsset
+Cancel,Cancel,TransferName
+Cancel,Cancel,TransferNamespace
+Readable names linked to your registers.,Readable names linked to your registers.,User
+Your spaces for organizing names on the network.,Your spaces for organizing names on the network.,User
+Digital records and assets you own.,Digital records and assets you own.,User
+Tokens you created or hold in your accounts.,Tokens you created or hold in your accounts.,User
+Registry,Registry,User
+"Create and manage your tokens, names, namespaces, and assets.","Create and manage your tokens, names, namespaces, and assets.",User
+Open Nexus Explorer in your browser,Open Nexus Explorer in your browser,User
+Nexus Explorer,Nexus Explorer,User
+Registry sections,Registry sections,User
+Adding recovery phrase to blockchain,Adding recovery phrase to blockchain,User
+Recovery configured,Recovery configured,User
+Configured,Configured,User
+Recovery not configured,Recovery not configured,User
+Not configured,Not configured,User
+Recovery status unavailable,Recovery status unavailable,User
+Unavailable,Unavailable,User
+Loading...,Loading...,User
+User created,User created,User
+Recovery phrase,Recovery phrase,User
+Recovery settings,Recovery settings,User
+User profile,User profile,User
+Manage your identity and security.,Manage your identity and security.,User
+Profile details,Profile details,User
+"View your identity, profile history, and recovery status.","View your identity, profile history, and recovery status.",User
+Username,Username,User
+Copy user ID,Copy user ID,User
+User ID copied to clipboard,User ID copied to clipboard,User
+%{name} token,%{name} token,User.Accounts
+Unnamed token,Unnamed token,User.Accounts
+Copy wallet address,Copy wallet address,User.Accounts
+Copy account address,Copy account address,User.Accounts
+Address has been copied to clipboard,Address has been copied to clipboard,User.Accounts
+Account actions,Account actions,User.Accounts
+Wallet accounts,Wallet accounts,User.Accounts
+1 account,1 account,User.Accounts
+%{count} accounts,%{count} accounts,User.Accounts
+"Your NXS and token wallets, together in one place.","Your NXS and token wallets, together in one place.",User.Accounts
+New account,New account,User.Accounts
+Type,Type,User.Accounts
+Account name,Account name,User.Accounts
+Wallet address,Wallet address,User.Accounts
+Balance,Balance,User.Accounts
+Options,Options,User.Accounts
+Loading accounts...,Loading accounts...,User.Accounts
+No accounts yet. Create an account to get started.,No accounts yet. Create an account to get started.,User.Accounts
+Keep your wallet accounts organized in one place,Keep your wallet accounts organized in one place,User.Accounts
+Create accounts to organize your funds,Create accounts to organize your funds,User.Accounts
+Copy an address or share its QR code to receive funds,Copy an address or share its QR code to receive funds,User.Accounts
+View account details and transaction history,View account details and transaction history,User.Accounts
+Loading staking information…,Loading staking information…,User.Accounts.AccountDetails
+Close,Close,User.Accounts.AccountDetails
+Unnamed,Unnamed,User.Accounts.AccountHistory
+No account activity yet,No account activity yet,User.Accounts.AccountHistory
+Transactions for this account will appear here.,Transactions for this account will appear here.,User.Accounts.AccountHistory
+Close,Close,User.Accounts.AccountHistory
+Asset,Asset,User.Assets
+Created,Created,User.Assets
+Unavailable,Unavailable,User.Assets
+Ownership,Ownership,User.Assets
+Records unavailable or loading...,Records unavailable or loading...,User.Assets
+No matching records,No matching records,User.Assets
+No assets to display yet.,No assets to display yet.,User.Assets
+Name,Name,User.Names
+Created,Created,User.Names
+Unavailable,Unavailable,User.Names
+Type,Type,User.Names
+Records unavailable or loading...,Records unavailable or loading...,User.Names
+No matching records,No matching records,User.Names
+No names to display yet.,No names to display yet.,User.Names
+Namespace,Namespace,User.Namespaces
+Created,Created,User.Namespaces
+Unavailable,Unavailable,User.Namespaces
+Records unavailable or loading...,Records unavailable or loading...,User.Namespaces
+No matching records,No matching records,User.Namespaces
+No namespaces to display yet.,No namespaces to display yet.,User.Namespaces
+Mainnet only,Mainnet only,User.Staking
+Trust account unavailable,Trust account unavailable,User.Staking
+Loading…,Loading…,User.Staking
+Unavailable,Unavailable,User.Staking
+Not in the first %{count} entries,Not in the first %{count} entries,User.Staking
+Explorer rankings,Explorer rankings,User.Staking
+Refresh rankings,Refresh rankings,User.Staking
+"Position of your trust account, checking up to the first 1,000 entries on mainnet. Other wallet accounts are ranked separately.","Position of your trust account, checking up to the first 1,000 entries on mainnet. Other wallet accounts are ranked separately.",User.Staking
+Rich list,Rich list,User.Staking
+Trust list,Trust list,User.Staking
+View on explorer,View on explorer,User.Staking
+Last checked,Last checked,User.Staking
+Loading...,Loading...,User.Staking
+Staking is on,Staking is on,User.Staking
+Staking is off,Staking is off,User.Staking
+Waiting for synchronization,Waiting for synchronization,User.Staking
+Staking is locked,Staking is locked,User.Staking
+Stake is on hold,Stake is on hold,User.Staking
+Core is disconnected,Core is disconnected,User.Staking
+Staking data unavailable,Staking data unavailable,User.Staking
+Your wallet is participating in pooled staking.,Your wallet is participating in pooled staking.,User.Staking
+Your wallet is participating in Nexus Proof of Stake.,Your wallet is participating in Nexus Proof of Stake.,User.Staking
+Start staking to participate in nPoS and build trust over time.,Start staking to participate in nPoS and build trust over time.,User.Staking
+Staking can begin once your node is fully synchronized.,Staking can begin once your node is fully synchronized.,User.Staking
+The trust account must finish its holding period before it can stake.,The trust account must finish its holding period before it can stake.,User.Staking
+Connect to your Core to see live staking data.,Connect to your Core to see live staking data.,User.Staking
+Waiting for staking information from your Core.,Waiting for staking information from your Core.,User.Staking
+Nexus Proof of Stake,Nexus Proof of Stake,User.Staking
+Adjust stake,Adjust stake,User.Staking
+Please wait...,Please wait...,User.Staking
+New trust account: waiting for your first Genesis staking transaction. Keep the trust balance unchanged during the initial holding period.,New trust account: waiting for your first Genesis staking transaction. Keep the trust balance unchanged during the initial holding period.,User.Staking
+Holding time remaining,Holding time remaining,User.Staking
+seconds,seconds,User.Staking
+Staking metrics,Staking metrics,User.Staking
+Stake amount,Stake amount,User.Staking
+Locked in your trust account for staking.,Locked in your trust account for staking.,User.Staking
+Stake rate,Stake rate,User.Staking
+Current annual staking reward rate.,Current annual staking reward rate.,User.Staking
+Trust score,Trust score,User.Staking
+Raw trust score reported by your trust account.,Raw trust score reported by your trust account.,User.Staking
+Available balance,Available balance,User.Staking
+Balance awaiting the initial staking transaction.,Balance awaiting the initial staking transaction.,User.Staking
+Unstaked balance in your trust account.,Unstaked balance in your trust account.,User.Staking
+Staking weights,Staking weights,User.Staking
+Live nPoS indicators reported by your node.,Live nPoS indicators reported by your node.,User.Staking
+Trust weight,Trust weight,User.Staking
+Weight earned through consistent staking; distinct from your raw trust score.,Weight earned through consistent staking; distinct from your raw trust score.,User.Staking
+Block weight,Block weight,User.Staking
+Increases between Trust transactions and resets when a new one is minted.,Increases between Trust transactions and resets when a new one is minted.,User.Staking
+Stake weight,Stake weight,User.Staking
+"Combines trust and block weight. Together with stake amount, it influences staking frequency.","Combines trust and block weight. Together with stake amount, it influences staking frequency.",User.Staking
+Stake management,Stake management,User.Staking
+Locked stake,Locked stake,User.Staking
+Available in trust,Available in trust,User.Staking
+Pending adjustment,Pending adjustment,User.Staking
+None,None,User.Staking
+Applied when your next Trust transaction is minted.,Applied when your next Trust transaction is minted.,User.Staking
+Expires at,Expires at,User.Staking
+"Stopping staking does not unlock your stake by itself. Stop staking offers to unstake first: staking then goes on until the next Trust transaction returns your stake, and stops by itself.","Stopping staking does not unlock your stake by itself. Stop staking offers to unstake first: staking then goes on until the next Trust transaction returns your stake, and stops by itself.",User.Staking
+Token,Token,User.Tokens
+Created,Created,User.Tokens
+Unavailable,Unavailable,User.Tokens
+Address,Address,User.Tokens
+Records unavailable or loading...,Records unavailable or loading...,User.Tokens
+No matching tokens,No matching tokens,User.Tokens
+No tokens yet. Create a token or look one up to explore its details.,No tokens yet. Create a token or look one up to explore its details.,User.Tokens
+Token,Token,User.Tokens.TokenDetails
+Wallets,Wallets,Wallets
