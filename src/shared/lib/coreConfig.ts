@@ -37,23 +37,40 @@ function generateDefaultPassword() {
   return crypto.createHmac('sha256', secret).update('pass').digest('hex');
 }
 
+//first value of each key, a file saved on Windows has \r at the line ends
 const fromKeyValues = (rawContent: string) =>
   rawContent
-    ? rawContent.split('\n').reduce((obj: Record<string, any>, line) => {
+    ? rawContent.split('\n').reduce((obj: Record<string, any>, rawLine) => {
+        const line = rawLine.replace(/\r$/, '');
         const equalIndex = line.indexOf('=');
         if (equalIndex >= 0) {
-          const key = line.substring(0, equalIndex);
+          const key = line.substring(0, equalIndex).trim();
           const value = line.substring(equalIndex + 1);
-          if (key) obj[key] = value;
+          if (key && !line.trimStart().startsWith('#') && !(key in obj))
+            obj[key] = value;
         }
         return obj;
       }, {})
     : ({} as Record<string, any>);
 
-const toKeyValues = (obj: Record<string, string>) =>
-  Object.entries(obj)
-    .map(([key, value]) => `${key}=${value}`)
-    .join('\n');
+//changes only the given keys, comments and repeated keys like addnode stay as they are
+const setKeyValues = (rawContent: string, values: Record<string, any>) => {
+  const left = { ...values };
+  const lines = (rawContent || '').split('\n').map((rawLine) => {
+    const line = rawLine.replace(/\r$/, '');
+    const equalIndex = line.indexOf('=');
+    const key = equalIndex >= 0 ? line.substring(0, equalIndex).trim() : '';
+    if (key && !line.trimStart().startsWith('#') && key in left) {
+      const value = left[key];
+      delete left[key];
+      return `${key}=${value}`;
+    }
+    return line;
+  });
+  while (lines.length && lines[lines.length - 1] === '') lines.pop();
+  Object.entries(left).forEach(([key, value]) => lines.push(`${key}=${value}`));
+  return lines.join('\n') + '\n';
+};
 
 export interface CoreConfig {
   ip: string;
@@ -122,7 +139,7 @@ export async function loadNexusConf() {
       'Core Manager: Data Directory path not found. Creating folder: ' +
         coreDataDir
     );
-    await fs.promises.mkdir(coreDataDir);
+    await fs.promises.mkdir(coreDataDir, { recursive: true });
   }
 
   const confPath = path.join(coreDataDir, 'nexus.conf');
@@ -148,27 +165,30 @@ export async function loadNexusConf() {
     apiport: embeddedCoreApiPort || undefined,
     apiportssl: embeddedCoreApiPortSSL || undefined,
   };
-  let updated = false;
+  const missing: Record<string, any> = {};
   fallbackConf.forEach(([key, value]) => {
     // Don't replace it if value is an empty string
     if (configs[key] === undefined) {
       configs[key] = value;
-      updated = true;
+      missing[key] = value;
     }
   });
 
   //the core reads apiuser/apipassword only from this file, so it must be written before the core starts
-  if (updated) {
+  if (Object.keys(missing).length) {
     log.info('Filling up some missing configurations in nexus.conf');
     try {
-      await fs.promises.writeFile(confPath, toKeyValues(configs));
+      await fs.promises.writeFile(confPath, setKeyValues(confContent, missing));
       log.info('nexus.conf has been updated');
     } catch (err) {
       console.error(err);
     }
   }
 
-  configs = { ...configs, ...settingsConf };
+  //a port not set in the wallet settings keeps the one from nexus.conf
+  Object.entries(settingsConf).forEach(([key, value]) => {
+    if (value !== undefined) configs[key] = value;
+  });
 
   return customConfig({
     apiUser: configs.apiuser,
@@ -226,10 +246,7 @@ async function saveNexusConfValues(values: Record<string, string>) {
   const content = fs.existsSync(confPath)
     ? (await fs.promises.readFile(confPath)).toString()
     : '';
-  await fs.promises.writeFile(
-    confPath,
-    toKeyValues({ ...fromKeyValues(content), ...values })
-  );
+  await fs.promises.writeFile(confPath, setKeyValues(content, values));
 }
 
 /**
