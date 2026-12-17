@@ -5,7 +5,10 @@ import { walletLockedAtom } from 'lib/wallet';
 import { store } from 'lib/store';
 import { callAPI } from 'lib/api';
 
+import { logOut } from 'lib/session';
 import FullScreen from './FullScreen';
+
+__ = __context('LockScreen');
 
 const Wrapper = styled.div({
   height: '100%',
@@ -35,7 +38,7 @@ export default function LockedScreen() {
           wide
           onClick={async () => {
             const pin = await confirmPin({
-              confirmLabel: 'Unlock',
+              confirmLabel: __('Unlock'),
             });
             if (pin) {
               try {
@@ -58,8 +61,25 @@ export default function LockedScreen() {
             }
           }}
         >
-          Unlock
+          {__('Unlock')}
         </UnlockButton>
+        <Button
+          skin="plain"
+          className="mt1"
+          onClick={async () => {
+            try {
+              //logging out ends the lock too
+              await logOut();
+            } catch (error: any) {
+              openErrorDialog({
+                message: __('Error logging out'),
+                note: error?.message || __('Unknown error'),
+              });
+            }
+          }}
+        >
+          {__('Log out')}
+        </Button>
       </Wrapper>
     </FullScreen>
   );

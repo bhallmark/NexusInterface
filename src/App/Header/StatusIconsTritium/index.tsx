@@ -49,20 +49,14 @@ export default function StatusIcons({
 }) {
   const { modern } = useTheme();
   //with the core gone only the connection popup stays, it holds the Restart button
-  if (connectionOnly) {
-    return (
-      <StatusIconsComponent>
-        <ConnectionStatus />
-      </StatusIconsComponent>
-    );
-  }
+  //it keeps its place so an open popup survives the core coming back
   return (
     <StatusIconsComponent>
-      <NetworkStatus />
+      {!connectionOnly && <NetworkStatus />}
       <ConnectionStatus />
-      {!modern && <SyncStatus />}
-      {!modern && <StakingStatus />}
-      <UserControl />
+      {!connectionOnly && !modern && <SyncStatus />}
+      {!connectionOnly && !modern && <StakingStatus />}
+      {!connectionOnly && <UserControl />}
     </StatusIconsComponent>
   );
 }
