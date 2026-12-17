@@ -211,7 +211,7 @@ export default function Names({ search = '', hideCreate = false }) {
 
   const toggle = () => updateSettings({ showUnusedNames: !showUnusedNames });
 
-  const filtered = nameRecords?.filter((record) => matchesRecord(record, search));
+  const filtered = filterNames(nameRecords, !!showUnusedNames)?.filter((record) => matchesRecord(record, search));
 
   return (
     <TabContentWrapper maxWidth={500}>

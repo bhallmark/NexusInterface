@@ -39,6 +39,14 @@ const initialValues = {
 const isInteger = (value: any) =>
   !Number.isInteger(Number(value)) ? __('Must be an integer') : undefined;
 
+//the core takes 0 to 8 and uses 2 when none is given
+const decimalsCheck = (value: any) =>
+  value === undefined || value === null || String(value).trim() === ''
+    ? undefined
+    : /^\d$/.test(String(value).trim()) && +value <= 8
+    ? undefined
+    : __('Enter a whole number from 0 to 8');
+
 const positiveNumber = (value: any) =>
   value <= 0 ? __('Supply cannot be zero or negative') : undefined;
 
@@ -62,9 +70,7 @@ export default function NewTokenModal() {
                       labelNo: __('Cancel'),
                     });
 
-                    if (!confirmed) {
-                      throw { name: __('Add Name') };
-                    }
+                    if (!confirmed) return undefined;
                   }
 
                   const pin = await confirmPin();
@@ -144,9 +150,9 @@ export default function NewTokenModal() {
               <FormField connectLabel label={__('Decimal')}>
                 <>
                   <SubLabel>
-                    {__('Amount of significant digits a token can have')}{' '}
+                    {__('Decimal places, from 0 to 8 (2 when empty)')}{' '}
                   </SubLabel>
-                  <Form.TextField name="decimals" placeholder={'4'} />
+                  <Form.TextField name="decimals" placeholder={'2'} validate={decimalsCheck} />
                 </>
               </FormField>
 

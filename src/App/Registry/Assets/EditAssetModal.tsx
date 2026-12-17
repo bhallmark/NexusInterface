@@ -7,6 +7,7 @@ import Spinner from 'components/Spinner';
 import { formSubmit } from 'lib/form';
 import { confirmPin, openSuccessDialog } from 'lib/dialog';
 import { assetsQuery } from 'lib/user';
+import { queryClient } from 'lib/store';
 import { Asset, AssetSchemaItem, callAPI } from 'lib/api';
 import { getAssetData } from 'lib/asset';
 import { assetNumberTypes } from 'consts/misc';
@@ -56,6 +57,7 @@ export default function EditAssetModal({ schema, asset }: EditAssetModalProps) {
                 onSuccess: async (result, _, form) => {
                   if (!result) return; // Submission was cancelled
                   assetsQuery.refetch();
+                  queryClient.removeQueries({ queryKey: ['assetSchema', asset.address] });
                   form.restart();
                   closeModal();
                   openSuccessDialog({

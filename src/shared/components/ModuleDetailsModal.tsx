@@ -102,10 +102,9 @@ function ProductionModuleDetails({
   const { downloaded, totalSize } = downloadInfo || {};
   const downloadProgress =
     (downloaded && totalSize && downloaded / totalSize) || 0;
-  const downloadRequest = downloadInfo?.downloadRequest;
   // `downloading` -> when the module package is being downloaded
   // `busy` -> when the module package is being downloaded OR is in other preparation steps
-  const downloading = !!downloadRequest;
+  const downloading = !!downloadInfo?.downloading;
   const busy = !!downloadInfo;
 
   return (
