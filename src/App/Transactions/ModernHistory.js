@@ -23,6 +23,7 @@ import { getDeltaSign, updatePage, loadTransactions, fetchAllTransactions } from
 import { openErrorDialog } from 'lib/dialog';
 import { fade, mix } from 'utils/color';
 import CSVDownload from './CSVDownload';
+import plainNumber from 'utils/plainNumber';
 import Filters from './Filters';
 import { compactContractContent } from './Contract';
 
@@ -88,12 +89,14 @@ export function activityPresentation(contract, transactionType) {
 
 function downloadRows(rows, filename = 'transactions-current-page.csv') {
   const cell = (value) => {
+    //amounts go out as plain numbers so spreadsheets can add them up
+    if (typeof value === 'number') return Number.isFinite(value) ? plainNumber(value) : '';
     const text = String(value ?? '');
     // Neutralize spreadsheet formulas in user-controlled names and addresses.
     return `"${(/^[=+\-@\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"`;
   };
-  const data = [['Date', 'Type', 'Transaction ID', 'Contract', 'From', 'To', 'Name', 'Address', 'Amount', 'Token'],
-    ...rows.map(({ tx, contract: c }) => [new Date(tx.timestamp * 1000).toISOString(), c?.OP || tx.type, tx.txid, c?.id, c?.from?.address || c?.from, c?.to?.address || c?.to, c?.name, c?.address, c?.amount != null ? `${getDeltaSign(c)}${c.amount}` : '', c ? c.ticker || c.token_name || (c.token && c.token !== '0' ? c.token : 'NXS') : ''])];
+  const data = [[__('Date'), __('Type'), __('Transaction ID'), __('Contract'), __('From'), __('To'), __('Name'), __('Address'), __('Amount'), __('Token')],
+    ...rows.map(({ tx, contract: c }) => [new Date(tx.timestamp * 1000).toISOString(), c?.OP || tx.type, tx.txid, c?.id, c?.from?.address || c?.from, c?.to?.address || c?.to, c?.name, c?.address, c?.amount != null ? (getDeltaSign(c) === '-' ? -Number(c.amount) : Number(c.amount)) : '', c ? c.ticker || c.token_name || (c.token && c.token !== '0' ? c.token : 'NXS') : ''])];
   const url = URL.createObjectURL(new Blob(['\uFEFF' + data.map((row) => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
   const link = document.createElement('a');
   link.href = url;

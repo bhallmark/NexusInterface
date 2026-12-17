@@ -246,16 +246,16 @@ export const transactionsQuery = jotaiQuery<Transaction[]>({
 // Read every matching page without changing the visible list or its pagination.
 export async function fetchAllTransactions({ signal, onProgress }: { signal?: AbortSignal; onProgress?: (count: number) => void } = {}) {
   const genesis = store.get(userGenesisAtom);
-  if (!genesis) throw new Error('Please sign in before exporting transactions.');
+  if (!genesis) throw new Error(__('Please sign in before exporting transactions.'));
   const query = buildQuery({ addressQuery: store.get(addressQueryAtom), operation: store.get(operationAtom), timeSpan: store.get(timeSpanAtom) });
   const cutoff = `results.timestamp<${Math.floor(Date.now() / 1000) + 1}`;
   const where = query ? `(${query}) AND ${cutoff}` : cutoff;
   const result = [];
   const seen = new Set();
   const checkActive = () => {
-    if (signal?.aborted) throw new Error('Transaction export cancelled.');
+    if (signal?.aborted) throw new Error(__('Transaction export cancelled.'));
     if (store.get(userGenesisAtom) !== genesis) {
-      throw new Error('The active user changed. Please start the export again.');
+      throw new Error(__('The active user changed. Please start the export again.'));
     }
   };
   for (let page = 0; ; page += 1) {
@@ -264,10 +264,10 @@ export async function fetchAllTransactions({ signal, onProgress }: { signal?: Ab
       verbose: 'summary', limit: txCountPerPage, page, where,
     });
     checkActive();
-    if (!Array.isArray(batch)) throw new Error('Invalid transaction response.');
+    if (!Array.isArray(batch)) throw new Error(__('Invalid transaction response.'));
     const previousCount = result.length;
     for (const tx of batch) {
-      if (!tx.txid) throw new Error('A transaction is missing its ID.');
+      if (!tx.txid) throw new Error(__('A transaction is missing its ID.'));
       if (!seen.has(tx.txid)) {
         seen.add(tx.txid);
         result.push(tx);
@@ -276,7 +276,7 @@ export async function fetchAllTransactions({ signal, onProgress }: { signal?: Ab
     onProgress?.(result.length);
     if (batch.length < txCountPerPage) return result;
     if (result.length === previousCount) {
-      throw new Error('Transaction pagination did not advance. Please retry the export.');
+      throw new Error(__('Transaction pagination did not advance. Please retry the export.'));
     }
   }
 }
