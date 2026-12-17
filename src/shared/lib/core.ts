@@ -209,8 +209,20 @@ export const stopCore = async (forRestart?: boolean) => {
 /**
  * Restart Nexus Core
  */
-export const restartCore = async () => {
-  await stopCore(true);
-  await startCore();
-  store.set(coreInfoPausedAtom, false);
+//a second click or an automatic restart during one joins it instead of stopping the core it just started
+let restarting: Promise<void> | null = null;
+export const isCoreRestarting = () => !!restarting;
+export const restartCore = () => {
+  if (!restarting) {
+    restarting = (async () => {
+      try {
+        await stopCore(true);
+        await startCore();
+        store.set(coreInfoPausedAtom, false);
+      } finally {
+        restarting = null;
+      }
+    })();
+  }
+  return restarting;
 };

@@ -250,7 +250,7 @@ export default function Header() {
         )}
       </HeaderLeft>
 
-      {coreConnected && <StatusIconsTritium />}
+      {coreConnected ? <StatusIconsTritium /> : <StatusIconsTritium connectionOnly />}
     </HeaderComponent>) : (<HeaderComponent>
       <LogoLink to="/">
         <Logo icon={logoFull} />
@@ -301,7 +301,7 @@ export default function Header() {
         <WalletStatus />
       </UnderHeader>
 
-      {coreConnected && <StatusIconsTritium />}
+      {coreConnected ? <StatusIconsTritium /> : <StatusIconsTritium connectionOnly />}
     </HeaderComponent>)
   );
 }

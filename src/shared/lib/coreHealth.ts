@@ -10,7 +10,7 @@ import {
   coreInfoPausedAtom,
 } from 'lib/coreInfo';
 import { settingsAtom } from 'lib/settings';
-import { restartCore, startCore } from 'lib/core';
+import { restartCore, startCore, isCoreRestarting } from 'lib/core';
 import { showNotification } from 'lib/ui';
 import sleep from 'utils/sleep';
 
@@ -65,6 +65,7 @@ async function startDeadCore() {
   const { manualDaemon } = store.get(settingsAtom);
   if (
     manualDaemon ||
+    isCoreRestarting() ||
     store.get(coreInfoPausedAtom) ||
     now - lastAnswerAt < 60000 ||
     now - lastCoreActionAt < 120000

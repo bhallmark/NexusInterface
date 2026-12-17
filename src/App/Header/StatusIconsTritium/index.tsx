@@ -42,8 +42,20 @@ const StatusIconsComponent = styled.div(themeStyles([{
   }
 })]));
 
-export default function StatusIcons() {
+export default function StatusIcons({
+  connectionOnly,
+}: {
+  connectionOnly?: boolean;
+}) {
   const { modern } = useTheme();
+  //with the core gone only the connection popup stays, it holds the Restart button
+  if (connectionOnly) {
+    return (
+      <StatusIconsComponent>
+        <ConnectionStatus />
+      </StatusIconsComponent>
+    );
+  }
   return (
     <StatusIconsComponent>
       <NetworkStatus />
