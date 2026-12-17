@@ -16,6 +16,7 @@ import Select, { SelectOption } from 'components/Select';
 import NexusAddress from 'components/NexusAddress';
 import { updateSettings, settingsAtom } from 'lib/settings';
 import { showNotification } from 'lib/ui';
+import { openErrorDialog } from 'lib/dialog';
 import { loadCustomTheme } from 'lib/theme';
 import { accountsQuery } from 'lib/user';
 import { walletDataDir } from 'consts/paths';
@@ -102,7 +103,14 @@ async function openPickThemeFileDialog() {
     filters: [{ name: 'Theme JSON', extensions: ['json'] }],
   });
   if (files?.[0]) {
-    loadCustomTheme(files[0]);
+    try {
+      await loadCustomTheme(files[0]);
+    } catch (err: any) {
+      openErrorDialog({
+        message: __('Error loading theme file'),
+        note: err?.message,
+      });
+    }
   }
 }
 
