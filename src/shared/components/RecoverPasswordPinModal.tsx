@@ -5,6 +5,7 @@ import LoginModal from 'components/LoginModal';
 import Spinner from 'components/Spinner';
 import { formSubmit, checkAll, required, minChars } from 'lib/form';
 import { callAPI } from 'lib/api';
+import { withPhrase } from 'utils/recoveryPhrase';
 import { openModal } from 'lib/ui';
 import { openSuccessDialog, confirmPasswordPin } from 'lib/dialog';
 import UT from 'lib/usageTracking';
@@ -44,12 +45,14 @@ export default function RecoverPasswordPinModal() {
                   });
 
                   if (correct) {
-                    return await callAPI('profiles/recover/master', {
-                      username,
-                      recovery: recoveryPhrase,
-                      password: newPassword,
-                      pin: newPin,
-                    });
+                    return await withPhrase(recoveryPhrase, (recovery) =>
+                      callAPI('profiles/recover/master', {
+                        username,
+                        recovery,
+                        password: newPassword,
+                        pin: newPin,
+                      })
+                    );
                   } else {
                     return null;
                   }

@@ -20,6 +20,7 @@ import Button from 'components/Button';
 import Select from 'components/Select';
 import Spinner from 'components/Spinner';
 import { callAPI } from 'lib/api';
+import { phraseWords, withPhrase } from 'utils/recoveryPhrase';
 import { profileStatusQuery, hasRecoveryPhraseAtom } from 'lib/session';
 import { formSubmit, checkAll, required, minChars } from 'lib/form';
 import { openModal } from 'lib/ui';
@@ -101,12 +102,16 @@ export default function SetRecoveryModal() {
                 submit: async ({ password, pin, phrase, newPhrase }) => {
                   const confirmed = await confirmRecovery(newPhrase);
                   if (confirmed) {
-                    return await callAPI('profiles/update/recovery', {
-                      password,
-                      pin,
-                      recovery: hasRecoveryPhrase ? phrase : undefined,
-                      new_recovery: phraseWords(newPhrase),
-                    });
+                    const update = (recovery?: string) =>
+                      callAPI('profiles/update/recovery', {
+                        password,
+                        pin,
+                        recovery,
+                        new_recovery: phraseWords(newPhrase),
+                      });
+                    return hasRecoveryPhrase
+                      ? await withPhrase(phrase, update)
+                      : await update(undefined);
                   }
                   return undefined;
                 },
@@ -306,9 +311,6 @@ function ConfirmRecoveryDialog({ phrase, onConfirm, ...rest }) {
     </ControlledModal>
   );
 }
-
-//single spaces between words, extra spaces or a new line from pasting are dropped
-const phraseWords = (text: string) => String(text || '').trim().split(/\s+/).join(' ');
 
 async function confirmRecovery(phrase: string) {
   return new Promise((resolve) => {
