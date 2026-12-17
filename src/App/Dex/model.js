@@ -22,7 +22,7 @@ export function validateOrder({ amount, price, from, to, quote, side }) {
   if (debit > units(from.balance, side === 'sell' ? decimals : 6)) throw new Error('Insufficient available balance');
   const credit = side === 'sell' ? debit * 1000000n / rate : debit * rate / 1000000n;
   if (credit === 0n) throw new Error('Order is below the receiving token precision');
-  return { market: `0/${quote}`, amount, price, from: from.address, to: to.address };
+  return { market: `NXS/${quote}`, amount, price, from: from.address, to: to.address };
 }
 
 export function readOrders(result) {
