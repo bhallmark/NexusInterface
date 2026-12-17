@@ -10,6 +10,7 @@ import WaitingMessage from 'components/WaitingMessage';
 import NexusAddress from 'components/NexusAddress';
 import ExplorerLink from 'components/ExplorerLink';
 import ContractDetailsModal from 'components/ContractDetailsModal';
+import TxNoteField from 'components/TxNoteField';
 import { callAPI, Transaction } from 'lib/api';
 import { openErrorDialog } from 'lib/dialog';
 import { fade } from 'utils/color';
@@ -115,6 +116,7 @@ export default function TransactionDetailsModal({ txid }) {
                   ))}</dd>
                 </div>}
               </Details>
+              {transactionId && <TxNoteField txid={transactionId} />}
             </> : failed ? <p role="alert">{__('Error loading transaction')}</p> : (
               <WaitingMessage>{__('Loading transaction details...')}</WaitingMessage>
             )}
@@ -173,6 +175,7 @@ export default function TransactionDetailsModal({ txid }) {
                 ))}
               </InfoField>
             )}
+            <TxNoteField txid={transaction.txid} />
           </>
         ) : failed ? (
           <p role="alert">{__('Error loading transaction')}</p>

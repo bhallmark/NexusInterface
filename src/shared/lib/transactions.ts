@@ -12,6 +12,7 @@ import { showDesktopNotif } from 'utils/misc';
 import { formatNumber } from 'lib/intl';
 import { showNotification } from 'lib/ui';
 import { openErrorDialog } from 'lib/dialog';
+import { txNotesAtom } from 'lib/txNotes';
 import TokenName from 'components/TokenName';
 
 const isConfirmed = (tx: Transaction) => !!tx.confirmations;
@@ -66,6 +67,18 @@ const getThresholdDate = (timeSpan: TimeSpan) => {
   }
 };
 
+const maxNoteMatches = 20;
+
+function txidsWithNote(text: string) {
+  const genesis = store.get(userGenesisAtom);
+  const own = (genesis && store.get(txNotesAtom)[genesis]) || {};
+  const needle = text.toLowerCase();
+  return Object.entries(own)
+    .filter(([txid, note]) => /^[0-9a-f]+$/i.test(txid) && note.toLowerCase().includes(needle))
+    .slice(0, maxNoteMatches)
+    .map(([txid]) => txid);
+}
+
 function buildQuery({
   addressQuery,
   operation,
@@ -91,14 +104,26 @@ function buildQuery({
     } else {
       const buildAddressQuery = (field: string) =>
         `results.contracts.${field}=*${addressQuery}*`;
-      const addressQueries = [
-        buildAddressQuery('token'),
-        buildAddressQuery('from.address'),
-        buildAddressQuery('to.address'),
-        buildAddressQuery('recipient.address'),
-        buildAddressQuery('address'),
-      ];
-      queries.push(`(${addressQueries.join(' OR ')})`);
+      //the core takes only address-like text in a filter, other words are searched in the notes only
+      const addressLike = /^[A-Za-z0-9]+$/.test(addressQuery);
+      const addressQueries = addressLike
+        ? [
+            buildAddressQuery('token'),
+            buildAddressQuery('from.address'),
+            buildAddressQuery('to.address'),
+            buildAddressQuery('recipient.address'),
+            buildAddressQuery('address'),
+          ]
+        : [];
+      //private notes live only here, so matching notes add their transaction ids
+      addressQueries.push(
+        ...txidsWithNote(addressQuery).map((txid) => `results.txid=${txid}`)
+      );
+      queries.push(
+        addressQueries.length
+          ? `(${addressQueries.join(' OR ')})`
+          : `results.txid=0`
+      );
     }
   }
 

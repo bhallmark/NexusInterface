@@ -8,6 +8,7 @@ import { openModal } from 'lib/ui';
 
 import TransactionDetailsModal from 'components/TransactionDetailsModal';
 import Contract from './Contract';
+import { useTxNote } from 'lib/txNotes';
 import { Transaction as TransactionType } from 'lib/api';
 
 __ = __context('Transactions');
@@ -129,6 +130,7 @@ export default function Transaction({
   transaction: TransactionType;
 }) {
   const txTime = new Date(transaction.timestamp * 1000);
+  const note = useTxNote(transaction.txid);
 
   return (
     <TransactionComponent unconfirmed={!(transaction.confirmations > 0)}>
@@ -177,6 +179,11 @@ export default function Transaction({
           transaction.contracts.map((contract, i) => (
             <Contract key={i} contract={contract} txid={transaction.txid} />
           ))}
+        {!!note && (
+          <div style={{ padding: '4px 12px 8px', fontSize: '.85em', fontStyle: 'italic', opacity: 0.8 }}>
+            {note}
+          </div>
+        )}
       </TransactionRight>
     </TransactionComponent>
   );

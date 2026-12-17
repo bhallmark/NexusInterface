@@ -19,7 +19,7 @@ import TransactionDetailsModal from 'components/TransactionDetailsModal';
 import WaitingMessage from 'components/WaitingMessage';
 import { openModal } from 'lib/ui';
 import { popupContextMenu } from 'lib/contextMenu';
-import { formatDateTime, formatNumber, withYearIfOld } from 'lib/intl';
+import { formatCurrency, formatDateTime, formatNumber, withYearIfOld } from 'lib/intl';
 import { getDeltaSign, updatePage, loadTransactions, fetchAllTransactions, addressQueryAtom, operationAtom, timeSpanAtom } from 'lib/transactions';
 import { store } from 'lib/store';
 import { openErrorDialog } from 'lib/dialog';
@@ -27,6 +27,9 @@ import { fade, mix } from 'utils/color';
 import CSVDownload from './CSVDownload';
 import plainNumber from 'utils/plainNumber';
 import Filters from './Filters';
+import { userGenesisAtom } from 'lib/session';
+import { txNotesAtom, getTxNote } from 'lib/txNotes';
+import { fetchPriceHistory, usePriceHistory, valueAt } from 'lib/priceHistory';
 import { compactContractContent } from './Contract';
 
 __ = __context('Transactions');
@@ -73,6 +76,8 @@ const Panel = styled.section(({ theme }) => ({
   '.page-arrow': { display: 'block', width: 18, height: 18, flexShrink: 0, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' },
   '.current-page': { display: 'grid', placeItems: 'center', minWidth: 30, height: 30, padding: '0 6px', border: `1px solid ${theme.primary}`, borderRadius: 7, color: theme.foreground, background: fade(theme.primary, 0.94) },
   '.empty': { textAlign: 'center', padding: 32 },
+  '.tx-fiat': { marginTop: 2, fontSize: 11, color: theme.mixer(0.6) },
+  '.tx-note': { marginTop: 3, fontSize: 12, fontStyle: 'italic', color: theme.mixer(0.7), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 320 },
   '@container transaction-history (max-width: 600px)': { '.heading': { padding: '16px 16px 4px' }, h2: { fontSize: 18 }, '.scroll': { padding: '0 16px' }, footer: { padding: 16 } },
 }));
 
@@ -89,7 +94,21 @@ export function activityPresentation(contract, transactionType) {
   return { label: labels[op] || op || __('Transaction'), icon: op === 'CREDIT' ? receiveIcon : ['DEBIT', 'LEGACY', 'TRANSFER'].includes(op) ? sendIcon : ['TRUST', 'GENESIS', 'TRUSTPOOL', 'GENESISPOOL'].includes(op) ? stakingIcon : transactionIcon };
 }
 
-function downloadRows(rows, filename = 'transactions-current-page.csv') {
+const isNxsContract = (c) => !!c && (!c.token || c.token === '0') && (!c.ticker || c.ticker === 'NXS');
+const signedAmount = (c) => (getDeltaSign(c) === '-' ? -Number(c.amount) : Number(c.amount));
+
+async function downloadRows(rows, filename = 'transactions-current-page.csv') {
+  let prices;
+  try {
+    prices = await fetchPriceHistory();
+  } catch (err) {
+    prices = undefined;
+  }
+  const usd = (tx, c) => {
+    if (c?.amount == null) return '';
+    const value = valueAt(prices, tx.timestamp, signedAmount(c), isNxsContract(c));
+    return value === undefined ? '' : Math.round(value * 100) / 100;
+  };
   const cell = (value) => {
     //amounts go out as plain numbers so spreadsheets can add them up
     if (typeof value === 'number') return Number.isFinite(value) ? plainNumber(value) : '';
@@ -97,8 +116,8 @@ function downloadRows(rows, filename = 'transactions-current-page.csv') {
     // Neutralize spreadsheet formulas in user-controlled names and addresses.
     return `"${(/^[=+\-@\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"`;
   };
-  const data = [[__('Date'), __('Type'), __('Transaction ID'), __('Contract'), __('From'), __('To'), __('Name'), __('Address'), __('Amount'), __('Token')],
-    ...rows.map(({ tx, contract: c }) => [new Date(tx.timestamp * 1000).toISOString(), c?.OP || tx.type, tx.txid, c?.id, c?.from?.address || c?.from, c?.to?.address || c?.to, c?.name, c?.address, c?.amount != null ? (getDeltaSign(c) === '-' ? -Number(c.amount) : Number(c.amount)) : '', c ? c.ticker || c.token_name || (c.token && c.token !== '0' ? c.token : 'NXS') : ''])];
+  const data = [[__('Date'), __('Type'), __('Transaction ID'), __('Contract'), __('From'), __('To'), __('Name'), __('Address'), __('Amount'), __('Token'), __('Value (USD) at the time'), __('Note')],
+    ...rows.map(({ tx, contract: c }) => [new Date(tx.timestamp * 1000).toISOString(), c?.OP || tx.type, tx.txid, c?.id, c?.from?.address || c?.from, c?.to?.address || c?.to, c?.name, c?.address, c?.amount != null ? (getDeltaSign(c) === '-' ? -Number(c.amount) : Number(c.amount)) : '', c ? c.ticker || c.token_name || (c.token && c.token !== '0' ? c.token : 'NXS') : '', usd(tx, c), getTxNote(tx.txid)])];
   const url = URL.createObjectURL(new Blob(['\uFEFF' + data.map((row) => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
   const link = document.createElement('a');
   link.href = url;
@@ -116,6 +135,9 @@ const transactionRows = (transactions) => (transactions || []).flatMap((tx) =>
 export default function ModernHistory({ transactions, status, page, lastPage }) {
   const [exporting, setExporting] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
+  const genesis = useAtomValue(userGenesisAtom);
+  const notes = useAtomValue(txNotesAtom)[genesis] || {};
+  const prices = usePriceHistory();
   const filterValues = [useAtomValue(addressQueryAtom), useAtomValue(operationAtom), useAtomValue(timeSpanAtom)];
   const filtered = filterValues.some(Boolean);
   const clearFilters = () => { store.set(addressQueryAtom, ''); store.set(operationAtom, null); store.set(timeSpanAtom, null); };
@@ -164,8 +186,11 @@ export default function ModernHistory({ transactions, status, page, lastPage }) 
           }}>
             <td className="date"><Button skin="hyperlink" title={__('View transaction details')} onClick={(event) => { event.stopPropagation(); openModal(TransactionDetailsModal, { txid: tx.txid }); }}>{formatDateTime(tx.timestamp * 1000, withYearIfOld(tx.timestamp * 1000, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }))}</Button></td>
             <td className="activity"><div className="activity-content"><Icon icon={activity.icon} aria-hidden="true" /><Button skin="hyperlink" onClick={(event) => { event.stopPropagation(); open(); }}>{activity.label}</Button></div></td>
-            <td className="details">{contract ? compactContractContent(contract) : tx.type}</td>
-            <td className={`amount ${sign === '+' ? 'positive' : sign === '-' ? 'negative' : ''}`}>{contract?.amount ? <>{sign}{formatNumber(contract.amount, 6)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '-'}</td>
+            <td className="details">{contract ? compactContractContent(contract) : tx.type}{!!notes[tx.txid] && <div className="tx-note">{notes[tx.txid]}</div>}</td>
+            <td className={`amount ${sign === '+' ? 'positive' : sign === '-' ? 'negative' : ''}`}>{contract?.amount ? <>{sign}{formatNumber(contract.amount, 6)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '-'}{(() => {
+              const value = contract?.amount ? valueAt(prices, tx.timestamp, Number(contract.amount), isNxsContract(contract)) : undefined;
+              return value === undefined ? null : <div className="tx-fiat" title={__('Value in USD on the day of the transaction')}>{formatCurrency(value, 'USD', 2)}</div>;
+            })()}</td>
             <td className="status-cell"><span className={`status-badge ${confirmed ? 'confirmed' : 'pending'}`}><Icon icon={confirmed ? checkIcon : historyIcon} aria-hidden="true" />{confirmed ? __('Confirmed') : __('Pending')}</span></td>
           </tr>;
         })}</tbody>

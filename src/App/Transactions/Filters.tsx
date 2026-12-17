@@ -149,7 +149,7 @@ export default function Filters({ morePadding }) {
       <FormField connectLabel label={__('Address')}>
         <SearchField
           skin={modern ? 'filled-inverted' : 'underline'}
-          placeholder={__('Search for account/token address')}
+          placeholder={__('Search address, token or note')}
           value={addressInput}
           onChange={({ target: { value } }) => {
             setAddressInput(value);

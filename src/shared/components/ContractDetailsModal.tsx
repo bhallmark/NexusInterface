@@ -7,6 +7,7 @@ import InfoField from 'components/InfoField';
 import CodeBlock from 'components/CodeBlock';
 import NexusAddress from 'components/NexusAddress';
 import ExplorerLink from 'components/ExplorerLink';
+import TxNoteField from 'components/TxNoteField';
 import TransactionDetailsModal from 'components/TransactionDetailsModal';
 import AddEditContactModal from 'components/AddEditContactModal';
 import { addressBookAtom, lookupAddress } from 'lib/addressBook';
@@ -101,6 +102,7 @@ function ModernContractDetails({ contract, txid }) {
             </AccountCard>
           ))}</AccountGrid>}
           <DetailFields entries={remaining} />
+          {transactionId && <TxNoteField txid={transactionId} />}
         </ControlledModal.Body>
         <ControlledModal.Footer separator>
           <Actions>
