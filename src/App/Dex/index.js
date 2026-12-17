@@ -97,6 +97,8 @@ function DexContent() {
     : [...fromAccounts].sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0))[0];
   const to = toAddress ? toAccounts.find((a) => a.address === toAddress) : toAccounts[0];
   const hasNxsAccount = accounts.some((a) => String(a.token) === '0');
+  //keep the picked default, balances change after a trade and must not switch the account
+  useEffect(() => { if (!fromAddress && from?.address) setFrom(from.address); }, [fromAddress, from?.address]);
 
 
   useEffect(() => {
