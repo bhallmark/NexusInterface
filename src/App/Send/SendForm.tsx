@@ -254,6 +254,21 @@ export default function SendForm() {
         persistState
         initialValues={initialValues}
         // initialValuesEqual={() => true}
+        validate={({ sendFrom, recipients }: any) => {
+          //each amount alone can fit, their sum must fit too
+          if (!recipients || recipients.length < 2) return undefined;
+          const source = getSource(sendFrom, accounts, userTokens);
+          const balance = (source?.account || source?.token)?.balance;
+          if (typeof balance !== 'number') return undefined;
+          const total = recipients.reduce(
+            (sum: number, { amount }: { amount?: string }) =>
+              sum + (parseFloat(String(amount ?? '').replace(',', '.')) || 0),
+            0
+          );
+          if (total - balance <= 1e-9) return undefined;
+          const message = __('The amounts together are more than the available balance');
+          return { recipients: recipients.map(() => ({ amount: message })) };
+        }}
         onSubmit={({ sendFrom, recipients, expiry, advancedOptions }, form) => {
           const source = getSource(sendFrom, accounts, userTokens);
           openModal(PreviewTransactionModal, {
