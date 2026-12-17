@@ -7,7 +7,7 @@ import { keyframes } from '@emotion/react';
 import Button from 'components/Button';
 import Spinner from 'components/Spinner';
 import { blocksAtom, coreConnectedAtom, coreStuckAtom, multiUserAtom } from 'lib/coreInfo';
-import { loggedInAtom } from 'lib/session';
+import { loggedInAtom, usernameAtom } from 'lib/session';
 import { settingAtoms } from 'lib/settings';
 import { restartStuckCore } from 'lib/coreHealth';
 import {
@@ -169,6 +169,8 @@ export default function RegistrationScreen() {
   const manualDaemon = useAtomValue(settingAtoms.manualDaemon);
   const loggedIn = useAtomValue(loggedInAtom);
   const multiUser = useAtomValue(multiUserAtom);
+  const username = useAtomValue(usernameAtom);
+  //one user per core: the new user can only log in after this one logs out
   const otherUserLoggedIn = loggedIn && !multiUser;
   const { pathname } = useLocation();
   const [now, setNow] = useState(Date.now());
@@ -191,6 +193,30 @@ export default function RegistrationScreen() {
   const waited = now - pending.startedAt;
   const done = !!pending.confirmedAt;
   const free = freePaths.some((p) => pathname.startsWith(p));
+  //a logged in user keeps using the wallet, the screen shrinks to a strip
+  const someoneElse = loggedIn && username !== pending.username;
+  if (someoneElse) {
+    return (
+      <Strip>
+        {!done && <Spinner />}
+        <span>
+          {done
+            ? __('User %{username} is ready', { username: pending.username })
+            : __('Creating user %{username}...', { username: pending.username })}
+        </span>
+        {done && (
+          <Button skin="hyperlink" onClick={() => openRegistrationLogin(true)}>
+            {otherUserLoggedIn
+              ? __('Log out and log in as %{username}', { username: pending.username })
+              : __('Log in')}
+          </Button>
+        )}
+        <Button skin="hyperlink" onClick={stopWaitingForRegistration}>
+          {__('Close')}
+        </Button>
+      </Strip>
+    );
+  }
   if (free) {
     return (
       <Strip>
@@ -271,9 +297,7 @@ export default function RegistrationScreen() {
             </div>
             <Links>
               <Button skin="primary" onClick={() => openRegistrationLogin(true)}>
-                {otherUserLoggedIn
-                  ? __('Log out and log in as %{username}', { username: pending.username })
-                  : __('Log in')}
+                {__('Log in')}
               </Button>
               <Button skin="hyperlink" onClick={stopWaitingForRegistration}>
                 {__('Close')}

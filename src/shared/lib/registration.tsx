@@ -5,7 +5,7 @@ import { store, subscribe } from 'lib/store';
 import { callAPI } from 'lib/api';
 import { blocksAtom, isCoreConnected, multiUserAtom } from 'lib/coreInfo';
 import { settingsAtom, updateSettings } from 'lib/settings';
-import { loggedInAtom, logOut } from 'lib/session';
+import { loggedInAtom, logOut, usernameAtom } from 'lib/session';
 import { openErrorDialog } from 'lib/dialog';
 import { showNotification, openModal, isModalOpen } from 'lib/ui';
 import { navigate } from 'lib/wallet';
@@ -87,9 +87,10 @@ export function stopWaitingForRegistration() {
 }
 
 export function prepareRegistration() {
-  //once a user is logged in, the "creating your user" screen has done its job: clear it
-  subscribe(loggedInAtom, (loggedIn) => {
-    if (loggedIn && store.get(settingsAtom).pendingRegistration) {
+  //once the new user is logged in the screen has done its job, another user logging in keeps it
+  subscribe(usernameAtom, (username) => {
+    const pending = store.get(settingsAtom).pendingRegistration;
+    if (username && pending && username === pending.username) {
       updateSettings({ pendingRegistration: null });
     }
   });
