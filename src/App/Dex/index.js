@@ -23,7 +23,7 @@ import Page from './styles';
 import { loadTokens, loadVolume, marketTokens, sortMarkets } from './markets';
 import MarketCharts, { number } from './MarketCharts';
 import { marketBook, orderLevel } from './marketData';
-import { estimateReceive, matchesPair, readOrders, units, validateOrder } from './model';
+import { estimateReceive, matchesPair, plainNumber, readOrders, units, validateOrder } from './model';
 import SimpleSwap from './SimpleSwap';
 
 const modeKey = 'dexMode';
@@ -94,7 +94,7 @@ function DexContent() {
   const fromAccounts = accounts.filter((a) => String(a.token) === fromToken);
   const toAccounts = accounts.filter((a) => String(a.token) === toToken);
   const from = fromAddress ? fromAccounts.find((a) => a.address === fromAddress)
-    : fromAccounts.find((a) => Number(a.balance) > 0) || fromAccounts[0];
+    : [...fromAccounts].sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0))[0];
   const to = toAddress ? toAccounts.find((a) => a.address === toAddress) : toAccounts[0];
   const hasNxsAccount = accounts.some((a) => String(a.token) === '0');
 
@@ -128,7 +128,7 @@ function DexContent() {
     }
     refreshMarkets();
     return () => { active = false; clearTimeout(timer); };
-  }, [session, genesis, revision]);
+  }, [session, genesis]);
 
   useEffect(() => { accountsQuery.refetch(); }, [session, genesis]);
   useEffect(() => () => { context.current += 1; }, []);
@@ -340,7 +340,7 @@ function DexContent() {
         <div className="metric" title={__('Your open orders in this market')}><small>{__('Open orders')}</small><strong>{updated ? mine.length : '-'}</strong></div>
       </div>
     </section>
-    {mode === 'simple' ? <div className="simple-exchange"><SimpleSwap symbol={(quoteAccount?.ticker || quote || '').replace(/^local:/i, '')} {...{ orders, mine, genesis, quote, side, setSide, amount, setAmount, picked, setPicked, from, to, fromAccounts, toAccounts, setFrom, setTo, busy, loading, feedError, execute, offerOwnPrice }} /></div>
+    {mode === 'simple' ? <div className="simple-exchange"><SimpleSwap symbol={(quoteAccount?.ticker || quote || '').replace(/^local:/i, '')} {...{ orders, mine, genesis, quote, side, setSide, amount, setAmount, picked, setPicked, from, to, fromAccounts, toAccounts, setFrom, setTo, busy, updated, feedError, execute, offerOwnPrice }} /></div>
     : <div className="exchange"><div className="workspace">
       <MarketCharts book={book} history={history} symbol={symbol} noTrades={connected && !executionError && executions.length === 0} />
       <div className="market-tables">
@@ -369,7 +369,7 @@ function DexContent() {
           <div className="balance"><span>{__('Available to spend')}</span><span>{from ? `${from.balance} ${side === 'buy' ? 'NXS' : symbol}` : '-'}</span></div>
           <label>{__('Pay from')}<select required value={from?.address || ''} onChange={(e) => setFrom(e.target.value)}><option value="">{__('Select account')}</option>{accounts.filter((a) => String(a.token) === fromToken).map((a) => <option key={a.address} value={a.address}>{a.name || a.address} ({a.balance} {side === 'buy' ? 'NXS' : symbol})</option>)}</select></label>
           <label>{__('Receive into')}<select required value={to?.address || ''} onChange={(e) => setTo(e.target.value)}><option value="">{__('Select account')}</option>{accounts.filter((a) => String(a.token) === toToken).map((a) => <option key={a.address} value={a.address}>{a.name || a.address}</option>)}</select></label>
-          <label>{__('Amount to spend')} ({side === 'buy' ? 'NXS' : symbol || __('token')})<div className="amount-control"><input required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" /><button type="button" disabled={!from} onClick={() => setAmount(String(from.balance))}>{__('MAX')}</button></div></label>
+          <label>{__('Amount to spend')} ({side === 'buy' ? 'NXS' : symbol || __('token')})<div className="amount-control"><input required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" /><button type="button" disabled={!from} onClick={() => setAmount(plainNumber(from.balance))}>{__('MAX')}</button></div></label>
           <label>{__('Limit price')} ({symbol || __('token')} / NXS)<input required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0.00" /></label>
           <div className="estimate"><span>{__('Estimated receive')}</span><strong>{receive} {side === 'buy' ? symbol : 'NXS'}</strong></div>
           <div className="estimate"><span>{__('Order type')}</span><span>{__('Limit / full fill')}</span></div>
