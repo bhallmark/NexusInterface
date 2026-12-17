@@ -124,9 +124,14 @@ export default function LoginModal({ username }: { username?: string } = {}) {
         <>
           <LoginHeader>{__('Log in')}</LoginHeader>
           <LoginBody>
+            {notReady ? (
+              <CoreNotReady reason={notReady} action="login" />
+            ) : (
             <Form
               name="login"
-              initialValues={initialValues}
+              initialValues={
+                username ? { ...initialValues, username } : initialValues
+              }
               onSubmit={formSubmit({
                 submit: async ({ username, password, pin }) => {
                   try {
@@ -192,7 +197,7 @@ export default function LoginModal({ username }: { username?: string } = {}) {
                   className="login-field"
                   validate={required()}
                   placeholder={__('Enter your username')}
-                  autoFocus
+                  autoFocus={!username}
                 />
               </FormField>
 
@@ -204,6 +209,7 @@ export default function LoginModal({ username }: { username?: string } = {}) {
                   validate={required()}
                   maskable
                   placeholder={__('Enter your password')}
+                  autoFocus={!!username}
                 />
               </FormField>
 
@@ -254,6 +260,7 @@ export default function LoginModal({ username }: { username?: string } = {}) {
                 </LoginAction>
               </ExtraSection>
             </Form>
+            )}
           </LoginBody>
         </>
       )}
@@ -299,7 +306,7 @@ export default function LoginModal({ username }: { username?: string } = {}) {
                       }
                     }
                   },
-                  onSuccess: async ({ username }) => {
+                  onSuccess: async (result, { username }) => {
                     closeModal();
                     showNotification(
                       __('Logged in as %{username}', { username }),
