@@ -270,6 +270,7 @@ function Item({
 
 function BalanceCard() {
   const [nxsBalances, tokenBalances] = balancesQuery.use() || [];
+  const loggedIn = useAtomValue(loggedInAtom);
   const marketData = marketDataQuery.use();
   const { hideOverviewBalances } = useAtomValue(settingsAtom);
   const hidden = (v: ReactNode) =>
@@ -359,6 +360,8 @@ function BalanceCard() {
             )}
           </Items>
         </>
+      ) : loggedIn ? (
+        <Empty>{__('Loading...')}</Empty>
       ) : (
         <Empty>{__('Log in to see your balance')}</Empty>
       )}
@@ -368,6 +371,7 @@ function BalanceCard() {
 
 function StakingCard() {
   const stakeInfo = stakeInfoQuery.use();
+  const stakeInfoFailed = !!useAtomValue(stakeInfoQuery.queryAtom)?.isError;
   const rewards = stakeRewardsQuery.use();
   const loggedIn = useAtomValue(loggedInAtom);
   const lastReward = rewards?.[0];
@@ -427,6 +431,8 @@ function StakingCard() {
             </Item>
           </Items>
         </>
+      ) : stakeInfo === undefined ? (
+        <Empty>{stakeInfoFailed ? __('Staking info is not available right now') : __('Loading...')}</Empty>
       ) : (
         <Empty>{__('No trust account yet')}</Empty>
       )}
