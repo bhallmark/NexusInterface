@@ -113,7 +113,7 @@ function RegistryContent() {
   return <RequireLoggedIn><Workspace>
     <div className="intro">
       <div className="registry-heading"><div><h2>{__('Registry')}</h2><p>{__('Create and manage your tokens, names, namespaces, and assets.')}</p></div></div>
-      <ExternalLink className="explorer-link" href="https://explorer.nexus.io" title={__('Open Nexus Explorer in your browser')}>{__('Nexus Explorer')}<span aria-hidden="true">&#8599;</span></ExternalLink>
+      <ExternalLink className="explorer-link" href="https://explorer.nexus.io" title={__('Open Nexus Explorer in your browser')}>{__('Nexus Explorer')}</ExternalLink>
     </div>
     <div className="registry-tabs" role="tablist" aria-label={__('Registry sections')}>
       {tabs.map((tab, index) => <button key={tab.id} ref={(element) => { tabRefs.current[index] = element; }} type="button" role="tab" className="registry-tab" id={`registry-tab-${tab.id}`} aria-selected={active.id === tab.id} aria-controls={`registry-panel-${tab.id}`} tabIndex={active.id === tab.id ? 0 : -1} onClick={() => selectTab(index)} onKeyDown={(event) => handleTabKey(event, index)}><RegistryIcon section={tab.id} />{tab.title}</button>)}

@@ -31,6 +31,22 @@ let peerSnapshot = null;
 let selfLocation = null;
 let selfLocationRequest = null;
 
+//the core knows its public address, so the local location database is enough; the web lookup is only the fallback
+async function findSelfLocation() {
+  try {
+    const info = await callAPI('system/get/info');
+    const geo = info?.address && geoip.get(String(info.address).split(':')[0]);
+    if (geo?.location && Number.isFinite(geo.location.latitude) && Number.isFinite(geo.location.longitude)) {
+      return { lat: geo.location.latitude, lng: geo.location.longitude, name: geo.location.time_zone || geo.country?.names?.en };
+    }
+  } catch (err) {}
+  const response = await fetch('http://ip-api.com/json/?fields=450');
+  const data = await response.json();
+  const lat = parseFloat(data.lat), lng = parseFloat(data.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error('Self location unavailable');
+  return { lat, lng, name: data.timezone };
+}
+
 const peerCacheKey = () => {
   const settings = store.get(settingsAtom);
   const config = store.get(coreConfigAtom);
@@ -539,13 +555,8 @@ export default class Globe extends Component {
     if (selfIndex < 0 && !this.selfPointPending && !this.unmounted) {
       this.selfPointPending = true;
       if (!selfLocation && !selfLocationRequest) {
-        selfLocationRequest = fetch('http://www.geoplugin.net/json.gp')
-          .then((response) => response.json())
+        selfLocationRequest = findSelfLocation()
           .then((data) => {
-            if (!Number.isFinite(parseFloat(data.geoplugin_latitude)) ||
-                !Number.isFinite(parseFloat(data.geoplugin_longitude))) {
-              throw new Error('Self location unavailable');
-            }
             selfLocation = data;
             return data;
           })
@@ -555,11 +566,11 @@ export default class Globe extends Component {
         .then((data) => {
           if (this.unmounted) return;
           let self = new Point(
-            parseFloat(data.geoplugin_latitude),
-            parseFloat(data.geoplugin_longitude),
+            data.lat,
+            data.lng,
             {
               color: new Color(this.props.pillarColor).negate().rgb().string(),
-              name: data.geoplugin_timezone,
+              name: data.name,
               type: 'SELF',
               mapLayout: this.props.mapLayout,
               peerConnections: 1.5,

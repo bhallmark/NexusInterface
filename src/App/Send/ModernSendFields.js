@@ -183,7 +183,7 @@ export default function ModernSendFields({ accountOptions }) {
   const recipientPreview = recipientNames.map((name) => name.length > 14 ? `${name.slice(0, 6)}...${name.slice(-5)}` : name).join(', ');
   const feeInfo = <Tooltip.Trigger tooltip={feeExplanation} position="top"><button type="button" className="fee-info" aria-label={feeExplanation}><Icon icon={questionIcon} /></button></Tooltip.Trigger>;
   return <Workflow ref={workflowRef}>
-    <header className="send-heading"><div><h1>{__('Send NXS')}</h1><p>{__('Transfer NXS securely between accounts and addresses')}</p></div><Button type="button" className="reset-form" skin="primary" onClick={() => form.restart({ sendFrom: null, recipients: [getDefaultRecipient()], expiry: getDefaultExpiry(), advancedOptions: false })}><span aria-hidden="true">&#8630;</span>{__('Clear All')}</Button></header>
+    <header className="send-heading"><div><h1>{__('Send NXS')}</h1><p>{__('Transfer NXS securely between accounts and addresses')}</p></div><Button type="button" className="reset-form" skin="primary" onClick={() => form.restart({ sendFrom: null, recipients: [getDefaultRecipient()], expiry: getDefaultExpiry(), advancedOptions: false })}>{__('Clear All')}</Button></header>
     <div className="columns">
       <div className="card fields">
         <section className="step" id={`${id}-0`}>
