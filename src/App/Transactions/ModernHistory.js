@@ -107,7 +107,8 @@ async function downloadRows(rows, filename = 'transactions-current-page.csv') {
   const usd = (tx, c) => {
     if (c?.amount == null) return '';
     const value = valueAt(prices, tx.timestamp, signedAmount(c), isNxsContract(c));
-    return value === undefined ? '' : Math.round(value * 100) / 100;
+    //small amounts are worth fractions of a cent, so keep 6 decimals
+    return value === undefined ? '' : Math.round(value * 1000000) / 1000000;
   };
   const cell = (value) => {
     //amounts go out as plain numbers so spreadsheets can add them up
