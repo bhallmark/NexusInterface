@@ -1874,3 +1874,27 @@ The active user changed. Please start the export again.,The active user changed.
 Invalid transaction response.,Invalid transaction response.,
 A transaction is missing its ID.,A transaction is missing its ID.,
 Transaction pagination did not advance. Please retry the export.,Transaction pagination did not advance. Please retry the export.,
+Private network,Private network,Header
+1. Move NXS to your trust account,1. Move NXS to your trust account,User.Staking
+%{amount} NXS are in your trust account.,%{amount} NXS are in your trust account.,User.Staking
+Send the amount you want to stake from your other account to your trust account.,Send the amount you want to stake from your other account to your trust account.,User.Staking
+2. Start staking and wait,2. Start staking and wait,User.Staking
+The first Genesis transaction comes after about 72 hours. Keep the trust balance unchanged until then.,The first Genesis transaction comes after about 72 hours. Keep the trust balance unchanged until then.,User.Staking
+3. Rewards start,3. Rewards start,User.Staking
+Each Trust transaction your stake makes adds a reward to it.,Each Trust transaction your stake makes adds a reward to it.,User.Staking
+Staking guide,Staking guide,User.Staking
+Your NXS balance is too small to stake,Your NXS balance is too small to stake,User.Staking
+"You hold %{amount} NXS. Staking only works well from about %{practical} NXS, and that level moves with the network. A small stake may never produce a block, and staked NXS stay locked in the trust account until it does, so staking is not recommended for now.","You hold %{amount} NXS. Staking only works well from about %{practical} NXS, and that level moves with the network. A small stake may never produce a block, and staked NXS stay locked in the trust account until it does, so staking is not recommended for now.",User.Staking
+"Your trust account already holds %{amount} NXS. They are not staked yet, so you can still move them back.","Your trust account already holds %{amount} NXS. They are not staked yet, so you can still move them back.",User.Staking
+Move them back,Move them back,User.Staking
+"Staking is possible, but slow with %{amount} NXS","Staking is possible, but slow with %{amount} NXS",User.Staking
+Get started with staking,Get started with staking,User.Staking
+"Below about %{practical} NXS a stake can take weeks or longer to produce a block. Staked NXS stay locked in the trust account until then and earn nothing, so only stake NXS you will not need soon.","Below about %{practical} NXS a stake can take weeks or longer to produce a block. Staked NXS stay locked in the trust account until then and earn nothing, so only stake NXS you will not need soon.",User.Staking
+Staked NXS are locked in your trust account and earn rewards each time your stake produces a block.,Staked NXS are locked in your trust account and earn rewards each time your stake produces a block.,User.Staking
+Move NXS to trust,Move NXS to trust,User.Staking
+Copy address,Copy address,User.Accounts
+Receive,Receive,User.Accounts
+Send from this account,Send from this account,User.Accounts
+Add contact,Add contact,ContractDetails
+Staking %{amount} NXS can be very slow,Staking %{amount} NXS can be very slow,AdjustStake
+"Staked NXS are locked in your trust account until your stake produces a block. Below about %{practical} NXS that can take weeks or longer, and the coins earn nothing until then.","Staked NXS are locked in your trust account until your stake produces a block. Below about %{practical} NXS that can take weeks or longer, and the coins earn nothing until then.",AdjustStake
