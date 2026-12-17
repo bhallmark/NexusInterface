@@ -97,6 +97,7 @@ function DexContent() {
     : [...fromAccounts].sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0))[0];
   const to = toAddress ? toAccounts.find((a) => a.address === toAddress) : toAccounts[0];
   const hasNxsAccount = accounts.some((a) => String(a.token) === '0');
+  const hasTokenAccount = !quote || accounts.some((a) => String(a.token) === String(quote));
   //keep the picked default, balances change after a trade and must not switch the account
   useEffect(() => { if (!fromAddress && from?.address) setFrom(from.address); }, [fromAddress, from?.address]);
 
@@ -288,9 +289,11 @@ function DexContent() {
     return levels.map((level, i) => {
       const owned = level.order.owner === genesis || mine.some((o) => o.txid === level.order.txid);
       const action = owned ? __('Cancel order') : level.ask ? `${__('Sell')} ${symbol}` : `${__('Buy')} ${symbol}`;
+      //taking an order needs the side that pays with what the order asks for
+      const otherSide = !owned && !!from && String(level.order.order?.token) !== String(from.token);
       return <tr key={`${level.order.txid}-${i}`} className="book-row" style={{ '--depth-width': `${level.size / maximum * 70}%`, '--depth-color': level.ask ? 'var(--ask-depth, rgba(239,125,135,0.18))' : 'var(--bid-depth, rgba(40,205,150,0.24))' }}>
         <td>{bookNumber(level.size, 2)}</td>
-        <td className={level.ask ? 'ask' : 'bid'}><button type="button" className="book-price" title={action} aria-label={`${action}: ${bookNumber(level.price, 6)} ${symbol}`} disabled={busy || !!feedError || !level.order.txid || (!owned && (!from || !to))} onClick={() => owned
+        <td className={level.ask ? 'ask' : 'bid'}><button type="button" className="book-price" title={otherSide ? __('Switch Buy/Sell to take this order') : action} aria-label={`${action}: ${bookNumber(level.price, 6)} ${symbol}`} disabled={busy || !!feedError || !level.order.txid || (!owned && (!from || !to || otherSide))} onClick={() => owned
           ? transact('market/cancel/order', { txid: level.order.txid }, `${__('Cancel order')} ${level.order.txid}?`)
           : execute(level.order)}>{bookNumber(level.price, 6)}</button></td>
         <td>{bookNumber(level.total, 4)}</td>
@@ -366,6 +369,10 @@ function DexContent() {
           {signedIn && quote && !hasNxsAccount && <div className="notice">
             <small>{__('Create an NXS account to trade this pair.')}</small>
             <Button type="button" onClick={() => openModal(NewAccountModal, { tokenName: 'NXS' })}>{__('Create NXS account')}</Button>
+          </div>}
+          {signedIn && quote && hasNxsAccount && !hasTokenAccount && <div className="notice">
+            <small>{__('Create a %{token} account to trade this pair.', { token: symbol })}</small>
+            <Button type="button" onClick={() => openModal(NewAccountModal, { tokenAddress: quote })}>{__('Create a %{token} account', { token: symbol })}</Button>
           </div>}
           {quote && from && Number(from.balance) <= 0 && <small role="status">{__('Fund the selected sending account before placing an order.')}</small>}
           <div className="balance"><span>{__('Available to spend')}</span><span>{from ? `${from.balance} ${side === 'buy' ? 'NXS' : symbol}` : '-'}</span></div>
