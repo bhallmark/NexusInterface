@@ -230,7 +230,16 @@ export default function Header() {
       </LogoLink>
 
       <HeaderLeft>
-        <div className="page-label" title={`${__('Nexus')} / ${pageLabel}`}>{__('Nexus')} / {pageLabel}</div>
+        <div className="page-label" title={`${__('Nexus')} / ${pageLabel}`}>
+          {__('Nexus')} / {pageLabel}
+          {(litemode || hybrid || (privateNet && !testnet)) && (
+            <span className="dim">
+              {litemode && ` [${__('Lite')}]`}
+              {hybrid && ` [${__('Hybrid')}]`}
+              {privateNet && !testnet && ` [${__('Private network')}]`}
+            </span>
+          )}
+        </div>
         <div className="wallet-status"><WalletStatus /></div>
         {indicator.show('banner') && (
           <TestnetBanner>
