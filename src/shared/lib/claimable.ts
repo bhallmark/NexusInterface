@@ -49,7 +49,12 @@ async function readClaimCount(): Promise<number> {
     const count = Number(o?.count);
     const fresh =
       typeof o?.at === 'number' && Date.now() / 1000 - o.at < maxAgeSeconds;
-    return fresh && Number.isInteger(count) && count > 0 ? count : 0;
+    //a count saved for another user is not shown, older modules save no genesis
+    const genesis = store.get(userGenesisAtom);
+    const sameUser = !o?.genesis || !genesis || o.genesis === genesis;
+    return fresh && sameUser && Number.isInteger(count) && count > 0
+      ? count
+      : 0;
   } catch {
     return 0;
   }
@@ -69,8 +74,9 @@ export function prepareClaimable() {
     if (count <= 0) {
       return;
     }
-    const key = store.get(userGenesisAtom) || 'me';
-    if (notifiedFor === key) {
+    //wait for the genesis, else the notice is shown once for 'me' and again when it arrives
+    const key = store.get(userGenesisAtom);
+    if (!key || notifiedFor === key) {
       return;
     }
     notifiedFor = key;
