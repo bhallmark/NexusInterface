@@ -49,7 +49,7 @@ export default function CSVDownload({ exporting, disabled, currentDisabled, down
     close={() => { closeDropdown(); document.getElementById(id)?.focus(); }}
     {...{ currentDisabled, downloadCurrent, downloadAll }}
   />}>
-    {({ open, openDropdown }) => <span style={{ display: 'inline-flex' }}>
+    {({ open, openDropdown, ref }) => <span ref={ref} style={{ display: 'inline-flex' }}>
       <Tooltip.Trigger tooltip={open || exporting ? null : __('Download as CSV')} align="end">
         <Button id={id} skin="plain" aria-label={__('Download as CSV')} aria-haspopup="menu" aria-expanded={open} waiting={exporting} disabled={disabled || exporting} onClick={openDropdown}>
           <Icon icon={downloadIcon} />
