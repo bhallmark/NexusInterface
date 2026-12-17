@@ -1918,3 +1918,28 @@ Set stake amount,Set stake amount,User.Staking
 Staking continues until your next Trust transaction moves %{amount} NXS back to your available balance. Then restart the remote core without staking.,Staking continues until your next Trust transaction moves %{amount} NXS back to your available balance. Then restart the remote core without staking.,User.Staking
 Stop staking now?,Stop staking now?,User.Staking
 "Your unstake request is not applied yet, so your stake stays locked in the trust account until you stake again.","Your unstake request is not applied yet, so your stake stays locked in the trust account until you stake again.",User.Staking
+Switch Buy/Sell to take this order,Switch Buy/Sell to take this order,DEX
+Create a %{token} account to trade this pair.,Create a %{token} account to trade this pair.,DEX
+Unknown token precision,Unknown token precision,DEX
+Enter a positive decimal amount,Enter a positive decimal amount,DEX
+Use at most %{decimals} decimal places,Use at most %{decimals} decimal places,DEX
+Select sending and receiving accounts,Select sending and receiving accounts,DEX
+Account tokens do not match this market,Account tokens do not match this market,DEX
+Amount and price must be greater than zero,Amount and price must be greater than zero,DEX
+Order is below the receiving token precision,Order is below the receiving token precision,DEX
+The core returned an unsupported order book response,The core returned an unsupported order book response,DEX
+Wallet is locked,Wallet is locked,LockScreen
+Unlock,Unlock,LockScreen
+Invalid Pin,Invalid Pin,LockScreen
+Error unlocking wallet,Error unlocking wallet,LockScreen
+Unknown error,Unknown error,LockScreen
+Error logging out,Error logging out,LockScreen
+Log out,Log out,LockScreen
+Balance is not available right now,Balance is not available right now,Overview
+Enter a whole number from 0 to 8,Enter a whole number from 0 to 8,User.Tokens.NewToken
+"Decimal places, from 0 to 8 (2 when empty)","Decimal places, from 0 to 8 (2 when empty)",User.Tokens.NewToken
+Enter a port number from 1 to 65535,Enter a port number from 1 to 65535,Settings.Core
+Error loading theme file,Error loading theme file,Settings.Style
+Add at least one address or a Nexus user ID.,Add at least one address or a Nexus user ID.,AddEditContact
+another user,another user,ContractDetails
+"Your unstake request is still pending. Once the next Trust transaction returns your stake, restart that core without staking (-stake=0 or no -stake in its nexus.conf).","Your unstake request is still pending. Once the next Trust transaction returns your stake, restart that core without staking (-stake=0 or no -stake in its nexus.conf).",User.Staking
