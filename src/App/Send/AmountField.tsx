@@ -83,7 +83,12 @@ const EqualSign = styled.div(({ theme }) => ({
 const amountCheck =
   (decimals: number | undefined, balance: number | undefined) =>
   (value: string) => {
-    const text = String(value ?? '').trim().replace(',', '.');
+    const raw = String(value ?? '').trim();
+    //1,000 could be a thousand or one, never guess with money
+    if (/^[1-9]\d{0,2},\d{3}$/.test(raw)) {
+      return __('Unclear amount: use a dot for decimals (1.5) and no thousands separator (1000)');
+    }
+    const text = raw.replace(',', '.');
     if (!/^(\d+(\.\d*)?|\.\d+)$/.test(text) || !(parseFloat(text) > 0)) {
       return __('Invalid amount');
     }
@@ -179,7 +184,6 @@ export default function AmountField({
     <FormField connectLabel className="amount-row" label={__('Amount')}>
       {(inputId) => <>
         <AmountInput id={inputId} name={amountFieldName} skin="filled-inverted" placeholder="0.00000" validate={validateAmount}
-          config={{ format: (value) => typeof value === 'string' ? value.replace(',', '.') : value }}
           right={<span className="amount-unit">{source ? TokenName.from(source) : 'NXS'}</span>} />
         <Button type="button" skin="primary" disabled={!fullAmount} onClick={() => form.change(amountFieldName, fullAmountText)}>{__('MAX')}</Button>
       </>}

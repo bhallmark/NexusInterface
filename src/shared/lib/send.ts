@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useAtomValue } from 'jotai';
+import { userGenesisAtom } from 'lib/session';
 import { useLocation } from 'react-router';
 import qs from 'querystring';
 
@@ -103,6 +105,8 @@ export function goToSend(customValues: any) {
   navigate(`/Send?state=${JSON.stringify(customValues)}`);
 }
 
+let sendFormGenesis: string | undefined;
+
 export function useInitialValues() {
   const location = useLocation();
   // React-router's search field has a leading ? mark but
@@ -118,10 +122,21 @@ export function useInitialValues() {
   } catch (err) {}
   //same object until the query state changes or the accounts first load, a new one makes the form reset what the user typed
   const hasDefaultSendFrom = !!getDefaultSendFrom(accounts);
+  //the form keeps its state between visits, another user must not get it
+  const genesis = useAtomValue(userGenesisAtom);
   const initialValues = useMemo(
     () => getFormValues({ customValues, accounts }),
-    [stateText, hasDefaultSendFrom]
+    [stateText, hasDefaultSendFrom, genesis]
   );
+
+  //the form instance outlives the page, so a remount after a user switch sees no change by itself
+  useEffect(() => {
+    if (!genesis) return;
+    if (sendFormGenesis && sendFormGenesis !== genesis) {
+      getFormInstance(formName)?.initialize(initialValues);
+    }
+    sendFormGenesis = genesis;
+  }, [genesis]);
 
   const { sendFrom } = initialValues;
   const lastSendFromRef = useRef(sendFrom);

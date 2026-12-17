@@ -255,9 +255,18 @@ export default function SendForm() {
         initialValues={initialValues}
         // initialValuesEqual={() => true}
         validate={({ sendFrom, recipients }: any) => {
+          const source = getSource(sendFrom, accounts, userTokens);
+          //an account that is not this user's, e.g. left over from another login
+          if (
+            sendFrom &&
+            !source &&
+            accounts &&
+            (String(sendFrom).startsWith('account:') || userTokens)
+          ) {
+            return { sendFrom: __('Choose an account to send from') };
+          }
           //each amount alone can fit, their sum must fit too
           if (!recipients || recipients.length < 2) return undefined;
-          const source = getSource(sendFrom, accounts, userTokens);
           const balance = (source?.account || source?.token)?.balance;
           if (typeof balance !== 'number') return undefined;
           const total = recipients.reduce(
@@ -271,6 +280,7 @@ export default function SendForm() {
         }}
         onSubmit={({ sendFrom, recipients, expiry, advancedOptions }, form) => {
           const source = getSource(sendFrom, accounts, userTokens);
+          if (!source) return;
           openModal(PreviewTransactionModal, {
             source,
             recipients: getRecipientsParams({ recipients, advancedOptions }),

@@ -7,6 +7,8 @@ import { lookupAddress } from 'lib/addressBook';
 import { callAPI } from 'lib/api';
 import contactIcon from 'icons/address-book.svg';
 
+__ = __context('Send');
+
 const Label = styled.span(({ theme }) => ({
   fontWeight: 'bold',
   color: theme.foreground,
@@ -35,8 +37,7 @@ function resolveReverseLookup({
     } else {
       return (
         <span>
-          <span className="dim">(?):</span>
-          {name}
+          {name} <span className="dim">({__('another user')})</span>
         </span>
       );
     }
