@@ -120,7 +120,7 @@ function LoggedInDropdown({ closeDropdown }: LoggedInDropdownProps) {
             setLoggingOut(false);
           }
           closeDropdown();
-          showNotification('Logged out');
+          showNotification(__('Logged out'));
         }}
       >
         {multiUser ? __('Log out of all users') : __('Log out')}
