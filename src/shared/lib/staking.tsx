@@ -1,6 +1,7 @@
 import { atom } from 'jotai';
 
 import AdjustStakeModal from 'components/AdjustStakeModal';
+import { confirmSmallStake } from 'lib/stakeSize';
 import { StakeInfo, Transaction, callAPI } from 'lib/api';
 import { restartCore } from 'lib/core';
 import { isSynchronized } from 'lib/coreInfo';
@@ -152,6 +153,14 @@ export function startStaking(stakeInfo: StakeInfo | null | undefined) {
           { b: (text) => <strong>{text}</strong> }
         ),
       });
+      return;
+    }
+
+    //the first Genesis locks the whole trust balance as stake
+    if (
+      stakeInfo.new &&
+      !(await confirmSmallStake((stakeInfo.balance || 0) + (stakeInfo.stake || 0)))
+    ) {
       return;
     }
 

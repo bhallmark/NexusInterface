@@ -8,6 +8,7 @@ import Button from 'components/Button';
 import { formSubmit, checkAll, useFieldValue } from 'lib/form';
 import { callAPI } from 'lib/api';
 import { confirm, confirmPin } from 'lib/dialog';
+import { confirmSmallStake, stakeSizeAdvice } from 'lib/stakeSize';
 import { formatNumber } from 'lib/intl';
 import { stakeInfoQuery } from 'lib/session';
 import { showNotification } from 'lib/ui';
@@ -17,10 +18,6 @@ import UT from 'lib/usageTracking';
 
 __ = __context('AdjustStake');
 
-//Below this a stake is very unlikely to ever produce a stake block, so the coins would sit locked in the trust
-//account with no reward and no way to take them back on demand. Nexus's pooled staking for small holders, which
-//would make small amounts workable, was announced but never shipped. A stopgap warning until that changes.
-const lowStakeWarnBelow = 1000;
 
 const LimitNumber = styled(NativeLink)<{
   align: 'left' | 'right';
@@ -165,22 +162,14 @@ export default function AdjustStakeModal({
                     if (!confirmed) return undefined;
                   }
 
-                  //starting or raising into a very small stake: it may never make a stake block and the coins stay locked
+                  //starting a stake below the practical level, or raising into a very small one: the coins stay locked until a stake block
                   if (
                     stake > 0 &&
-                    stake < lowStakeWarnBelow &&
-                    stake > (currentStake || 0)
+                    stake > (currentStake || 0) &&
+                    (!currentStake || stakeSizeAdvice(stake) === 'tooSmall') &&
+                    !(await confirmSmallStake(stake))
                   ) {
-                    const confirmedLow = await confirm({
-                      question: __('Stake this small amount?'),
-                      note: __(
-                        'Staked NXS are locked in your trust account and only come back when your stake produces a block. A small stake can take a very long time, or never, to produce one, so the coins may stay locked with no reward. Nexus pooled staking for small holders is not available.'
-                      ),
-                      labelYes: __('Stake anyway'),
-                      labelNo: __('Cancel'),
-                      skinYes: 'danger',
-                    });
-                    if (!confirmedLow) return undefined;
+                    return undefined;
                   }
 
                   const pin = await confirmPin();
