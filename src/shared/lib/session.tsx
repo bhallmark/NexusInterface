@@ -32,6 +32,8 @@ import LoginModal from 'components/LoginModal';
 import NewUserModal from 'components/NewUserModal';
 import { BackgroundTaskProps } from 'components/BackgroundTask';
 import UT from './usageTracking';
+import { confirmSmallStake } from 'lib/stakeSize';
+import { formatNumber } from 'lib/intl';
 
 __ = __context('User');
 
@@ -359,9 +361,10 @@ export const stakingAtom = atom(
 );
 
 //Start staking restarted the core and logged the user out, the next login must still unlock staking
-let stakingRequested = false;
-export const requestStakingOnNextLogin = () => {
-  stakingRequested = true;
+//only for the user who asked, another user logging in next must not start staking
+let stakingRequested: string | false = false;
+export const requestStakingOnNextLogin = (genesis: string | undefined) => {
+  stakingRequested = genesis || false;
 };
 
 async function shouldUnlockStaking(auto = false) {
@@ -370,8 +373,9 @@ async function shouldUnlockStaking(auto = false) {
     return false;
   }
   if (stakingRequested) {
+    const requestedHere = stakingRequested === store.get(userGenesisAtom);
     stakingRequested = false;
-    return true;
+    if (requestedHere) return true;
   }
 
   const stakeInfo = await queryClient.ensureQueryData<StakeInfo | null>({
@@ -400,7 +404,7 @@ async function shouldUnlockStaking(auto = false) {
             {__(
               'You have %{amount} NXS in your trust account and can start staking now.',
               {
-                amount: stakeInfo.balance,
+                amount: formatNumber(stakeInfo.balance, 6),
               }
             )}
           </p>
@@ -437,7 +441,8 @@ async function shouldUnlockStaking(auto = false) {
     if (checkboxRef.current?.checked) {
       updateSettings({ dontAskToStartStaking: true });
     }
-    if (accepted) {
+    //the first Genesis locks the whole trust balance, so warn about a small one here too
+    if (accepted && (await confirmSmallStake(stakeInfo.balance))) {
       return true;
     }
   }

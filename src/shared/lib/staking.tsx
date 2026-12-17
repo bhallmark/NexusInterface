@@ -220,7 +220,7 @@ export function startStaking(stakeInfo: StakeInfo | null | undefined) {
         multiUser: false,
       });
       UT.StartStake();
-      requestStakingOnNextLogin();
+      requestStakingOnNextLogin(store.get(userGenesisAtom));
       showNotification(__('Restarting Core'));
       await restartCore();
     }
@@ -276,6 +276,16 @@ export function stopStaking(stakeInfo: StakeInfo | null | undefined) {
         store.get(userGenesisAtom)
       )
     ) {
+      //a remote core is not ours to stop, and the request stays pending there
+      if (store.get(settingsAtom).manualDaemon) {
+        openInfoDialog({
+          message: __('Staking runs on the remote core'),
+          note: __(
+            'Your unstake request is still pending. Once the next Trust transaction returns your stake, restart that core without staking (-stake=0 or no -stake in its nexus.conf).'
+          ),
+        });
+        return;
+      }
       const confirmed = await confirm({
         question: __('Stop staking now?'),
         note: __(
@@ -325,6 +335,13 @@ export function keepStaking(stakeInfo: StakeInfo | null | undefined) {
  */
 export function prepareStaking() {
   subscribe(stakeInfoQuery.valueAtom, (stakeInfo) => {
+    //older versions saved true without the user, give it to the user logged in now
+    if (
+      store.get(settingsAtom).stopStakingAfterUnstake === true &&
+      store.get(userGenesisAtom)
+    ) {
+      updateSettings({ stopStakingAfterUnstake: store.get(userGenesisAtom) });
+    }
     const { stopStakingAfterUnstake } = store.get(settingsAtom);
     if (
       !stakeInfo ||
