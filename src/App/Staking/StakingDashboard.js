@@ -16,6 +16,8 @@ import { openModal } from 'lib/ui';
 import { formatNumber, formatDateTime } from 'lib/intl';
 import ExplorerRankings from './ExplorerRankings';
 import StakeRewards from './StakeRewards';
+import StakingGuide from './StakingGuide';
+import { stakeSizeAdvice } from 'lib/stakeSize';
 import { finite, stakingStatus } from './dashboardData';
 
 __ = __context('User.Staking');
@@ -44,6 +46,10 @@ const Dashboard = styled.div(({ theme }) => ({
   '.dot': { width: 10, height: 10, flexShrink: 0, borderRadius: '50%', background: theme.mixer(0.45) },
   '.dot[data-active="true"]': { background: theme.primary, boxShadow: `0 0 16px ${theme.primary}` },
   '.actions': { display: 'flex', gap: 12, flexWrap: 'wrap', button: { minHeight: 44, borderRadius: 12 } },
+  '.guide': { marginTop: 20, borderLeft: `3px solid ${theme.primary}`, h2: { fontSize: 20, marginTop: 4 }, '.actions': { marginTop: 16 } },
+  '.guide[data-advice="tooSmall"]': { borderLeftColor: theme.danger },
+  '.guide[data-advice="slow"]': { borderLeftColor: mix(theme.primary, theme.danger, 0.5) },
+  '.steps': { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12, listStyle: 'none', padding: 0, margin: '16px 0 0', li: { padding: 16, borderRadius: 14, background: theme.mixer(0.025), border: `1px solid ${theme.mixer(0.12)}`, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, span: { color: theme.mixer(0.72), lineHeight: 1.6 } }, 'li[data-done="true"]': { borderColor: theme.primary } },
   '.metrics': { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16, margin: '20px 0' },
   '.metric-value': { display: 'block', fontSize: 'clamp(28px, 2.6vw, 40px)', fontWeight: 500, letterSpacing: '-.04em', marginTop: 20, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' },
   '.metrics .card': { position: 'relative', overflow: 'hidden', '&::before': { content: '""', display: 'block', width: 28, height: 3, background: theme.primary, borderRadius: 4, marginBottom: 18 } },
@@ -144,13 +150,14 @@ export default function StakingDashboard({ onStart, onStop, onKeep }) {
       <div className="actions">
         {!info.new && <Button disabled={!ready || busy || unstaking || (!info.stake && !info.balance)} onClick={() => openModal(AdjustStakeModal)}>{__('Adjust stake')}</Button>}
         {unstaking && <Button disabled={!ready || busy} onClick={onKeep}>{__('Keep my stake')}</Button>}
-        <Button skin={info.staking ? 'default' : 'primary'} disabled={!ready || busy} onClick={info.staking ? onStop : onStart}>{action ? __('Please wait...') : info.staking ? (unstaking ? __('Stop now') : __('Stop staking')) : __('Start staking')}</Button>
+        <Button skin={info.staking || (!info.stake && stakeSizeAdvice(info.balance || 0) === 'tooSmall') ? 'default' : 'primary'} disabled={!ready || busy} onClick={info.staking ? onStop : onStart}>{action ? __('Please wait...') : info.staking ? (unstaking ? __('Stop now') : __('Stop staking')) : __('Start staking')}</Button>
       </div>
       {unstaking && <div className={info.staking ? 'notice' : 'notice error'}>{info.staking
         ? __('Unstaking: staking stops by itself after the next Trust transaction returns your stake')
         : __('Unstake is pending, but it only completes while staking runs. Start staking to finish it')}</div>}
       {info.new && <div className="notice">{__('New trust account: waiting for your first Genesis staking transaction. Keep the trust balance unchanged during the initial holding period.')}</div>}
     </section>
+    {ready && !info.stake && !unstaking && <StakingGuide info={info} />}
     {!!info.onhold && <div className="notice">{__('Holding time remaining')}: {holdText(info.holdtime)}</div>}
     <section className="metrics" aria-label={__('Staking metrics')}>
       <Metric label={__('Stake amount')} value={number(info.stake)} unit="NXS" note={__('Locked in your trust account for staking.')} />
