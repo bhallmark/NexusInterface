@@ -264,7 +264,7 @@ function DexContent() {
         const validDate = date > 0 && Number.isFinite(date);
         // An executed ask is a taker buy; an executed bid is a taker sell.
         const direction = level ? (level.ask ? 'ask' : 'bid') : '';
-        return <tr key={`${o.txid}-${i}`} title={validDate ? `${new Date(date).toLocaleString()} ? ${o.txid}` : o.txid}>
+        return <tr key={`${o.txid}-${i}`} title={validDate ? `${new Date(date).toLocaleString()} - ${o.txid}` : o.txid}>
           <td><span className={`trade-dot ${direction}`} aria-hidden="true" />{validDate ? new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '-'}</td>
           <td className={direction} title={__('Side of the trader filling the order')}>{level ? (level.ask ? __('Sell') : __('Buy')) : '-'}</td>
           <td className={direction}>{bookNumber(level?.price, 6)}</td>
