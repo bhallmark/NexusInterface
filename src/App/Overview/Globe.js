@@ -27,6 +27,9 @@ let selfLocation = null;
 let selfLocationRequest = null;
 
 //the core knows its public address, so the local location database is enough; the web lookup is only the fallback
+const webLocationMaxAgeMs = 1800000;
+let webLocation = null;
+
 async function findSelfLocation() {
   try {
     const info = await callAPI('system/get/info');
@@ -35,12 +38,14 @@ async function findSelfLocation() {
       return { lat: geo.location.latitude, lng: geo.location.longitude, name: geo.location.time_zone || geo.country?.names?.en, fromCore: true };
     }
   } catch (err) {}
+  if (webLocation && Date.now() - webLocation.at < webLocationMaxAgeMs) return webLocation.data;
   const response = await fetch('http://ip-api.com/json/?fields=450', { signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error('Self location unavailable');
   const data = await response.json();
   const lat = parseFloat(data.lat), lng = parseFloat(data.lon);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error('Self location unavailable');
-  return { lat, lng, name: data.timezone };
+  webLocation = { at: Date.now(), data: { lat, lng, name: data.timezone } };
+  return webLocation.data;
 }
 
 const peerCacheKey = () => {
