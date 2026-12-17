@@ -255,6 +255,8 @@ export interface ModalProps extends Omit<
   children?: ReactNode | ((close: () => Promise<void>) => ReactNode);
 }
 
+const ignoreBackgroundClickMs = 500;
+
 export default function Modal({
   visible = true,
   removeModal,
@@ -274,6 +276,8 @@ export default function Modal({
   const modalElem = useRef<HTMLDivElement>();
   const [locked, setLocked] = useState(false);
   const backgroundElem = useRef<HTMLDivElement>();
+  //the 2nd click of a double click on the button that opened this lands on the background
+  const openedAt = useRef(Date.now());
   const closeWithAnimation = () =>
     new Promise<void>((resolve) => {
       const duration = parseInt(timing.quick);
@@ -308,9 +312,12 @@ export default function Modal({
       onBackgroundClick={
         locked
           ? () => {}
-          : onBackgroundClick === undefined
-            ? closeWithAnimation
-            : onBackgroundClick
+          : () => {
+              if (Date.now() - openedAt.current < ignoreBackgroundClickMs) return;
+              (onBackgroundClick === undefined
+                ? closeWithAnimation
+                : onBackgroundClick)();
+            }
       }
       backgroundRef={refs(backgroundElem, backgroundRef)}
       zPriority={fullScreen ? 1 : 0}
