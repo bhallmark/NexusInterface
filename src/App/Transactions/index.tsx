@@ -188,7 +188,7 @@ export default function Transactions() {
       <RequireLoggedIn>
         <PageLayout>
           <Balances />
-          {modern ? <ModernHistory transactions={transactions} status={isPending ? 'loading' : isError ? 'error' : 'loaded'} page={page} lastPage={(transactions?.length || 0) < 10} /> : <>
+          {modern ? <ModernHistory transactions={transactions} status={isPending ? 'loading' : isError ? 'error' : 'loaded'} page={page} lastPage={isLastPage} /> : <>
           <Filters /> {/*morePadding={this.state.hasScroll} */}
           <HistoryPanel>
           <TransactionsList>

@@ -12,6 +12,8 @@ import TokenName from 'components/TokenName';
 import { goToSend } from 'lib/send';
 import { formatDateTime, formatNumber } from 'lib/intl';
 import { stakeInfoQuery } from 'lib/session';
+import { useAtomValue } from 'jotai';
+import { settingsAtom } from 'lib/settings';
 import { openModal } from 'lib/ui';
 import { Account } from 'lib/api';
 
@@ -31,7 +33,9 @@ const timeFormatOptions: Intl.DateTimeFormatOptions = {
 export default function AccountDetailsModal({ account }) {
   const { modern } = useTheme();
   const stakeInfo = stakeInfoQuery.use();
-  if (modern) return <ModernAccountDetails account={account} stakeInfo={stakeInfo} />;
+  //a pending unstake is changed only on the Staking page
+  const unstaking = !!useAtomValue(settingsAtom).stopStakingAfterUnstake;
+  if (modern) return <ModernAccountDetails account={account} stakeInfo={stakeInfo} unstaking={unstaking} />;
   return (
     <ControlledModal>
       {(closeModal) => (
@@ -121,6 +125,7 @@ export default function AccountDetailsModal({ account }) {
                 <div>
                   <Button
                     disabled={
+                      unstaking ||
                       !stakeInfo ||
                       (!stakeInfo.stake && !stakeInfo.balance) ||
                       stakeInfo.new

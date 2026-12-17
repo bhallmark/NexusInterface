@@ -90,7 +90,9 @@ function ModernContractDetails({ contract, txid }) {
           {accountKeys.length > 0 && <AccountGrid>{accountKeys.map((key) => (
             <AccountCard key={key}>
               <h3>{key === 'from' ? __('From') : __('To')}</h3>
-              {typeof contract[key] === 'object' && !Array.isArray(contract[key])
+              {typeof contract[key] === 'object' && !Array.isArray(contract[key]) && typeof contract[key]?.address === 'string'
+                ? displayValue(contract[key], key)
+                : typeof contract[key] === 'object' && !Array.isArray(contract[key])
                 ? <DetailFields entries={Object.entries(contract[key])} />
                 : <DetailFields entries={[[key, contract[key]]]} />}
             </AccountCard>
@@ -114,16 +116,16 @@ function ModernContractDetails({ contract, txid }) {
 const translateKey = (key) => {
   switch (key) {
     case 'id':
-      return 'Contract #';
+      return __('Contract #');
     case 'OP':
-      return 'Operation';
+      return __('Operation');
     case 'txid':
-      return 'Transaction ID';
+      return __('Transaction ID');
     case 'ticker':
     case 'token_name':
-      return 'Token Name';
+      return __('Token Name');
     case 'from_name':
-      return 'From Name';
+      return __('From Name');
     case 'json':
       return 'JSON';
     default:

@@ -161,7 +161,9 @@ export default function StakingDashboard({ onStart, onStop, onKeep }) {
         <div className="balance-row"><span>{__('Pending adjustment')}</span><strong>{info.change ? `${info.amount > 0 ? '+' : ''}${number(info.amount, 6)} NXS` : ready ? __('None') : '-'}</strong></div>
         {!!info.change && <p>{__('Applied when your next Trust transaction is minted.')}
           {finite(info.requested) && <><br />{__('Requested at')}: {formatDateTime(info.requested * 1000)}</>}
-          {!!info.expires && <><br />{__('Expires at')}: {formatDateTime(info.expires * 1000)}</>}
+          {!!info.expires && (info.expires * 1000 < Date.now()
+            ? <><br /><strong>{__('Expired, will not be applied')}</strong></>
+            : <><br />{__('Expires at')}: {formatDateTime(info.expires * 1000)}</>)}
         </p>}
         <div className="stake-notice-slot"><div className="notice">{__('Stopping staking does not unlock your stake by itself. Stop staking offers to unstake first: staking then goes on until the next Trust transaction returns your stake, and stops by itself.')}</div></div>
       </section>

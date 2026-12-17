@@ -65,7 +65,7 @@ const StatusNote = styled.p(({ theme }) => ({
   margin: '16px 0 0', fontSize: 12, lineHeight: 1.6, color: theme.mixer(0.7),
 }));
 
-export default function ModernAccountDetails({ account, stakeInfo }) {
+export default function ModernAccountDetails({ account, stakeInfo, unstaking = false }) {
   const balances = [
     [__('Total account balance'), totalBalance(account)],
     [__('Available balance'), account.balance],
@@ -120,7 +120,7 @@ export default function ModernAccountDetails({ account, stakeInfo }) {
           <ControlledModal.Footer separator>
             <Actions>
               <Button onClick={closeModal}>{__('Close')}</Button>
-              {hasStake && <Button skin="primary" disabled={stakeDisabled} onClick={() => openModal(AdjustStakeModal)}>{__('Adjust stake amount')}</Button>}
+              {hasStake && <Button skin="primary" disabled={stakeDisabled || unstaking} onClick={() => openModal(AdjustStakeModal)}>{__('Adjust stake amount')}</Button>}
               {account.balance > 0 && <Button skin="filled-primary" onClick={() => { closeModal(); goToSend({ sendFrom: `account:${account.address}` }); }}>{__('Send %{token_name}', { token_name: TokenName.from({ account }) })}</Button>}
             </Actions>
           </ControlledModal.Footer>

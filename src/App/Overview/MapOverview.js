@@ -11,9 +11,11 @@ import Icon from 'components/Icon';
 import TransactionDetailsModal from 'components/TransactionDetailsModal';
 import TokenName from 'components/TokenName';
 import { openModal } from 'lib/ui';
-import { callAPI } from 'lib/api';
 import { getDeltaSign } from 'lib/transactions';
-import { formatNumber, formatDateTime } from 'lib/intl';
+import { formatNumber, formatDateTime, withYearIfOld } from 'lib/intl';
+import { balancesQuery } from 'lib/user';
+import { recentTransactionsQuery } from 'lib/transactions';
+import { counterpart } from './Dashboard';
 
 import { fade, mix } from 'utils/color';
 import walletIcon from 'icons/wallet.svg';
@@ -111,29 +113,19 @@ function Heading({ icon, title, children }) {
 }
 
 // Independent preview data: never change the full transaction page's filters.
+//the shared queries refresh when a new transaction arrives and while one is pending
 function useWalletPreview(owner, enabled) {
-  const [state, setState] = useState({});
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    if (!enabled || !owner) return undefined;
-    let disposed = false;
-    let timer;
-    setState({ owner, loading: true });
-    const refresh = async () => {
-      const [balances, transactions] = await Promise.allSettled([
-        callAPI('finance/get/balances'),
-        callAPI('profiles/transactions/master', { verbose: 'summary', limit: 3, page: 0 }),
-      ]);
-      if (disposed) return;
-      setState({ owner, loading: false,
-        balances: balances.status === 'fulfilled' && Array.isArray(balances.value) ? balances.value : undefined,
-        transactions: transactions.status === 'fulfilled' && Array.isArray(transactions.value) ? transactions.value : undefined });
-      timer = setTimeout(refresh, 15000);
-    };
-    refresh();
-    return () => { disposed = true; clearTimeout(timer); };
-  }, [owner, enabled, retry]);
-  return [enabled && state.owner === owner ? state : {}, () => setRetry(n => n + 1)];
+  const [nxsBalance] = balancesQuery.use() || [];
+  const transactions = recentTransactionsQuery.use();
+  const txQuery = useAtomValue(recentTransactionsQuery.queryAtom);
+  if (!enabled || !owner) return [{}, () => {}];
+  const failed = transactions === undefined && txQuery?.isError;
+  return [{
+    owner,
+    loading: transactions === undefined && !failed,
+    balances: nxsBalance ? [nxsBalance] : undefined,
+    transactions: transactions?.slice(0, 3),
+  }, () => { recentTransactionsQuery.refetch(); balancesQuery.refetch(); }];
 }
 
 export default function MapOverview({ children }) {
@@ -207,9 +199,10 @@ export default function MapOverview({ children }) {
           const contract = tx.contracts?.find(c => c.amount != null && c.OP !== 'FEE') || tx.contracts?.[0];
           const sign = contract ? getDeltaSign(contract) : '';
           const label = sign === '+' ? __('Received') : sign === '-' ? __('Sent') : contract?.OP || tx.type || __('Transaction');
-          return <tr key={tx.txid}><td><button onClick={() => openModal(TransactionDetailsModal, { txid: tx.txid })}><Icon icon={sign === '+' ? receiveIcon : sendIcon} /><span>{label}<small>{tx.txid?.slice(0, 10)}…{tx.txid?.slice(-6)}</small></span></button></td>
+          const other = counterpart(tx);
+          return <tr key={tx.txid} style={{ opacity: tx.confirmations ? 1 : 0.6 }}><td><button onClick={() => openModal(TransactionDetailsModal, { txid: tx.txid })}><Icon icon={sign === '+' ? receiveIcon : sendIcon} /><span>{label}<small>{other || <>{tx.txid?.slice(0, 10)}…{tx.txid?.slice(-6)}</>}</small></span></button></td>
             <td className={`amount ${sign === '+' ? 'incoming' : ''}`}>{settings.hideOverviewBalances ? '-' : contract?.amount != null ? <>{sign}{formatNumber(contract.amount)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '-'}</td>
-            <td className="date">{tx.timestamp ? formatDateTime(tx.timestamp * 1000, { month: 'short', day: '2-digit' }) : '-'}</td></tr>;
+            <td className="date">{tx.timestamp ? formatDateTime(tx.timestamp * 1000, withYearIfOld(tx.timestamp * 1000, { month: 'short', day: '2-digit' })) : '-'}</td></tr>;
         })}</tbody></table>}
       </section>
       <section className="panel"><Heading icon={walletIcon} title={__('Wallet insights')} /><dl className="facts">

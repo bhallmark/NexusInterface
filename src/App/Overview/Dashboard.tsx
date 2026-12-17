@@ -13,11 +13,17 @@ import geoip from 'data/geoip';
 import visibleIcon from 'icons/visible.svg';
 import invisibleIcon from 'icons/invisible.svg';
 import TransactionDetailsModal from 'components/TransactionDetailsModal';
-import { formatNumber, formatCurrency, formatDateTime } from 'lib/intl';
+import {
+  formatNumber,
+  formatCurrency,
+  formatDateTime,
+  withYearIfOld,
+} from 'lib/intl';
 import { marketDataQuery } from 'lib/market';
 import { settingsAtom, updateSettings } from 'lib/settings';
 import { stakeRewardsQuery } from 'lib/staking';
 import { balancesQuery } from 'lib/user';
+import peerIP from 'utils/peerIP';
 import { stakeInfoQuery, loggedInAtom } from 'lib/session';
 import {
   useCoreInfo,
@@ -396,7 +402,9 @@ function StakingCard() {
                 : `${formatNumber(stakeInfo.stake, 2)} NXS`}
             </Item>
             <Item label={__('Last reward')}>
-              {lastReward ? (
+              {lastReward && hideOverviewBalances ? (
+                <span>{timeAgo(lastReward.timestamp)}</span>
+              ) : lastReward ? (
                 <Tooltip.Trigger
                   tooltip={`+${formatNumber(lastRewardAmount, 6)} NXS`}
                 >
@@ -435,7 +443,7 @@ function NetworkCard() {
     (peers || [])
       .map(
         (peer) =>
-          (geoip.get(peer.address.split(':')[0]) as any)?.country?.iso_code
+          (geoip.get(peerIP(peer.address)) as any)?.country?.iso_code
       )
       .filter(Boolean)
   ).size;
@@ -497,7 +505,7 @@ const shortAddress = (address: string) =>
     ? `${address.slice(0, 6)}...${address.slice(-4)}`
     : address;
 
-const registerLabel = (register: any) => {
+export const registerLabel = (register: any) => {
   if (!register) return null;
   if (typeof register === 'string') return shortAddress(register);
   if (register.name) {
@@ -510,7 +518,7 @@ const registerLabel = (register: any) => {
 };
 
 //the other side of the first payment in the transaction
-function counterpart(tx: Transaction) {
+export function counterpart(tx: Transaction) {
   for (const contract of (tx.contracts || []) as any[]) {
     const sign = getDeltaSign(contract);
     if (sign === '-' && contract.to) {
@@ -534,7 +542,12 @@ function RecentTransaction({ tx }: { tx: Transaction }) {
       onClick={() => openModal(TransactionDetailsModal, { txid: tx.txid })}
       style={{ opacity: tx.confirmations ? 1 : 0.6 }}
     >
-      <TxTime>{formatDateTime(tx.timestamp * 1000, txTimeFormat)}</TxTime>
+      <TxTime>
+        {formatDateTime(
+          tx.timestamp * 1000,
+          withYearIfOld(tx.timestamp * 1000, txTimeFormat)
+        )}
+      </TxTime>
       <TxOps>
         {ops}
         {!!other && <span className="dim"> {other}</span>}

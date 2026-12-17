@@ -101,8 +101,19 @@ export default function TransactionDetailsModal({ txid }) {
                       setCopied(true);
                     }}><span aria-live="polite">{copied ? __('Copied') : __('Copy ID')}</span></Button>}
                   </dt>
-                  <dd><code>{transactionId || '-'}</code></dd>
+                  <dd><code>{transactionId || '-'}</code>{transactionId && <ExplorerLink id={transactionId} className="mt0_4" />}</dd>
                 </div>
+                {!!transaction.contracts?.length && <div>
+                  <dt>{__('Contracts')}</dt>
+                  <dd>{transaction.contracts.map((contract) => (
+                    <div key={contract.id}>
+                      <Button skin="hyperlink" onClick={() => openModal(ContractDetailsModal, { contract, txid: transaction.txid })}>
+                        {contract.OP}
+                        {typeof contract.amount === 'number' && contract.amount ? ' - ' + formatNumber(contract.amount, 6) : ''}
+                      </Button>
+                    </div>
+                  ))}</dd>
+                </div>}
               </Details>
             </> : failed ? <p role="alert">{__('Error loading transaction')}</p> : (
               <WaitingMessage>{__('Loading transaction details...')}</WaitingMessage>
