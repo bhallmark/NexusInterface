@@ -28,10 +28,25 @@ const Panel = styled.section<{ floating?: boolean; embedded?: boolean }>(({ them
   '.toggle': { marginLeft: 'auto', fontSize: 12, fontWeight: 400 },
   ul: { listStyle: 'none', margin: 0, padding: embedded ? '4px 16px 12px' : 0, display: 'grid', gap: embedded ? '8px 24px' : 8, ...(embedded ? { gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' } : {}) },
   li: { display: 'grid', gridTemplateColumns: '1fr auto', gap: '2px 10px', alignItems: 'center' },
-  '.main': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' },
-  '.sub': { gridColumn: '1 / 2', fontSize: 12, color: theme.mixer(0.65) },
-  '.late': { color: theme.danger },
-  '.actions': { gridRow: '1 / 3', gridColumn: '2 / 3' },
+  '.pp-main': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' },
+  '.pp-sub': { gridColumn: '1 / 2', fontSize: 12, color: theme.mixer(0.65) },
+  '.pp-late': { color: theme.danger },
+  '.pp-actions': { gridRow: '1 / 3', gridColumn: '2 / 3' },
+  //map overview has a fixed height: keep the strip to one line per payment
+  ...(embedded
+    ? {
+        //the map overview styles .panel as a column, this has to win
+        '&&&': { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 16, padding: '8px 16px' },
+        '> h2': { margin: 0, padding: 0, flexShrink: 0, textAlign: 'left', textTransform: 'uppercase', letterSpacing: 1, fontSize: 13 },
+        '.toggle': { flexShrink: 0, fontSize: 12 },
+        ul: { flex: '1 1 auto', minWidth: 0, listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 4, maxHeight: 64, overflowY: 'auto' },
+        li: { display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 },
+        '.pp-main': { flexShrink: 0, cursor: 'pointer' },
+        '.pp-sub': { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+        '.pp-sub > div': { display: 'inline', marginRight: 10 },
+        '.pp-actions': { flexShrink: 0 },
+      }
+    : {}),
 }));
 
 const shortAddress = (address: string) =>
@@ -65,14 +80,14 @@ function SendRow({ send, refresh, unconfirmed }: { send: UnclaimedSend; refresh:
   const open = () => openModal(TransactionDetailsModal, { txid: send.txid });
   return (
     <li>
-      <div className="main" role="button" tabIndex={0} onClick={open} onKeyDown={(e) => e.key === 'Enter' && open()}>
+      <div className="pp-main" role="button" tabIndex={0} onClick={open} onKeyDown={(e) => e.key === 'Enter' && open()}>
         {__('Sent %{amount} %{ticker} to %{to}', {
           amount: formatNumber(send.amount - send.claimed, 6),
           ticker: send.ticker,
           to: send.toName || shortAddress(send.to),
         })}
       </div>
-      <div className={`sub ${expired ? 'late' : ''}`}>
+      <div className={`pp-sub ${expired ? 'pp-late' : ''}`}>
         {unconfirmed && (
           <div>
             {__('Waiting for the first confirmation (%{time})', {
@@ -90,7 +105,7 @@ function SendRow({ send, refresh, unconfirmed }: { send: UnclaimedSend; refresh:
             })}
       </div>
       {expired && (
-        <div className="actions">
+        <div className="pp-actions">
           <Button skin="primary" fitHeight onClick={() => takeBack(send, refresh)}>
             {__('Take back')}
           </Button>
@@ -113,23 +128,26 @@ export default function PendingPanel({ floating, embedded }: { floating?: boolea
   const unconfirmedIds = new Set(data.unconfirmed.map((tx) => tx.txid));
   const total = unclaimed.length + unconfirmed.length;
   if (!total) return null;
+  const toggle = (
+    <Button skin="hyperlink" className="toggle" onClick={() => setOpen(!open)}>
+      {open ? __('Hide') : __('Show')}
+    </Button>
+  );
   return (
     <Panel floating={floating} embedded={embedded} className={embedded ? 'panel pending-strip' : undefined} aria-label={__('Waiting')}>
       <h2>
         {__('Waiting (%{count})', { count: total })}
-        <Button skin="hyperlink" className="toggle" onClick={() => setOpen(!open)}>
-          {open ? __('Hide') : __('Show')}
-        </Button>
+        {!embedded && toggle}
       </h2>
       {open && (
         <ul>
           {unconfirmed.slice(0, maxRows).map((tx) => (
             <li key={tx.txid}>
-              <div className="main" role="button" tabIndex={0} onClick={() => openModal(TransactionDetailsModal, { txid: tx.txid })}>
+              <div className="pp-main" role="button" tabIndex={0} onClick={() => openModal(TransactionDetailsModal, { txid: tx.txid })}>
                 {activityPresentation({ OP: tx.op }, tx.op).label}
                 {tx.amount ? ` ${formatNumber(tx.amount, 6)} ${tx.ticker || 'NXS'}` : ''}
               </div>
-              <div className="sub">
+              <div className="pp-sub">
                 {__('Waiting for the first confirmation (%{time})', {
                   time: formatRelativeTime(tx.timestamp * 1000),
                 })}
@@ -145,6 +163,7 @@ export default function PendingPanel({ floating, embedded }: { floating?: boolea
             ))}
         </ul>
       )}
+      {embedded && <span style={{ marginLeft: 'auto' }}>{toggle}</span>}
     </Panel>
   );
 }
