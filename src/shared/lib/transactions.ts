@@ -127,6 +127,15 @@ export const getDeltaSign = (contract: Contract) => {
 };
 
 export function prepareTransactions() {
+  //page and filters belong to the user who set them
+  subscribeWithPrevious(userGenesisAtom, (genesis, lastGenesis) => {
+    if (genesis !== lastGenesis) {
+      store.set(addressQueryAtom, '');
+      store.set(operationAtom, null);
+      store.set(timeSpanAtom, null);
+      store.set(pageAtom, 1);
+    }
+  });
   subscribeWithPrevious(
     profileStatusQuery.valueAtom,
     async (profileStatus, lastProfileStatus) => {

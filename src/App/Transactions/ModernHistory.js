@@ -1,3 +1,4 @@
+import { useAtomValue } from 'jotai';
 import styled from '@emotion/styled';
 import { useEffect, useRef, useState } from 'react';
 import Button from 'components/Button';
@@ -19,7 +20,8 @@ import WaitingMessage from 'components/WaitingMessage';
 import { openModal } from 'lib/ui';
 import { popupContextMenu } from 'lib/contextMenu';
 import { formatDateTime, formatNumber, withYearIfOld } from 'lib/intl';
-import { getDeltaSign, updatePage, loadTransactions, fetchAllTransactions } from 'lib/transactions';
+import { getDeltaSign, updatePage, loadTransactions, fetchAllTransactions, addressQueryAtom, operationAtom, timeSpanAtom } from 'lib/transactions';
+import { store } from 'lib/store';
 import { openErrorDialog } from 'lib/dialog';
 import { fade, mix } from 'utils/color';
 import CSVDownload from './CSVDownload';
@@ -114,6 +116,9 @@ const transactionRows = (transactions) => (transactions || []).flatMap((tx) =>
 export default function ModernHistory({ transactions, status, page, lastPage }) {
   const [exporting, setExporting] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
+  const filterValues = [useAtomValue(addressQueryAtom), useAtomValue(operationAtom), useAtomValue(timeSpanAtom)];
+  const filtered = filterValues.some(Boolean);
+  const clearFilters = () => { store.set(addressQueryAtom, ''); store.set(operationAtom, null); store.set(timeSpanAtom, null); };
   const [exportCount, setExportCount] = useState(0);
   const exportRef = useRef();
   useEffect(() => () => exportRef.current?.abort(), []);
@@ -165,7 +170,9 @@ export default function ModernHistory({ transactions, status, page, lastPage }) 
           </tr>;
         })}</tbody>
       </table>}
-      {status === 'loaded' && !rows.length && <p className="empty">{__('No transactions found')}</p>}
+      {status === 'loaded' && !rows.length && (filtered
+        ? <div className="empty"><p>{__('No transactions match your filters')}</p><Button onClick={clearFilters}>{__('Clear filters')}</Button></div>
+        : <p className="empty">{__('No transactions found')}</p>)}
     </div>
     <footer>
       <span>{status === 'loaded' && page === 1 && lastPage ? __('Showing %{count} of %{total}', { count: rows.length, total: rows.length }) : __('Showing %{count} records on this page', { count: rows.length })}</span>
