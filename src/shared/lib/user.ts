@@ -34,6 +34,16 @@ export const balancesQuery = jotaiQuery<
   refetchTriggers: [txCountAtom],
 });
 
+//one total for every screen: available, staked and everything still on its way in
+export const nxsTotalBalance = (nxs?: Partial<NexusBalance>) =>
+  nxs
+    ? (nxs.available || 0) +
+      (nxs.stake || 0) +
+      (nxs.unclaimed || 0) +
+      (nxs.unconfirmed || 0) +
+      (nxs.immature || 0)
+    : undefined;
+
 export const tokensQuery = jotaiQuery<Token[]>({
   condition: (get) => get(loggedInAtom),
   getQueryConfig: (get) => ({

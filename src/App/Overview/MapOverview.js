@@ -13,7 +13,7 @@ import TokenName from 'components/TokenName';
 import { openModal } from 'lib/ui';
 import { getDeltaSign } from 'lib/transactions';
 import { formatNumber, formatDateTime, withYearIfOld } from 'lib/intl';
-import { balancesQuery } from 'lib/user';
+import { balancesQuery, nxsTotalBalance } from 'lib/user';
 import { recentTransactionsQuery } from 'lib/transactions';
 import { counterpart } from './Dashboard';
 
@@ -160,7 +160,7 @@ export default function MapOverview({ children }) {
   }, [connected, count]);
   const nxs = preview.balances?.find(balance => balance.token === '0');
   const amount = value => settings.hideOverviewBalances || !loggedIn || value == null ? '-' : formatNumber(value);
-  const total = nxs ? (nxs.available || 0) + (nxs.stake || 0) : undefined;
+  const total = nxsTotalBalance(nxs);
   const syncProgress = info?.syncing?.progress;
   const syncLabel = !connected ? __('Offline') : synchronized ? __('Synchronized') : `${__('Synchronizing')}${syncProgress != null ? ` ${syncProgress}%` : ''}`;
   const low = samples.length ? Math.min(...samples) : 0;

@@ -22,7 +22,7 @@ import {
 import { marketDataQuery } from 'lib/market';
 import { settingsAtom, updateSettings } from 'lib/settings';
 import { stakeRewardsQuery } from 'lib/staking';
-import { balancesQuery } from 'lib/user';
+import { balancesQuery, nxsTotalBalance } from 'lib/user';
 import peerIP from 'utils/peerIP';
 import { stakeInfoQuery, loggedInAtom } from 'lib/session';
 import {
@@ -279,8 +279,7 @@ function BalanceCard() {
     (nxsBalances?.unclaimed || 0) +
     (nxsBalances?.unconfirmed || 0) +
     (nxsBalances?.immature || 0);
-  const total =
-    (nxsBalances?.available || 0) + (nxsBalances?.stake || 0) + incoming;
+  const total = nxsTotalBalance(nxsBalances) || 0;
   const { price, currency, changePct24Hr } = marketData || {};
 
   return (

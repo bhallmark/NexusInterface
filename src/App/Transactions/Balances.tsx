@@ -6,7 +6,7 @@ import { moduleLayout, modulePanel } from 'utils/moduleStyles';
 
 import QuestionCircle from 'components/QuestionCircle';
 import TokenName from 'components/TokenName';
-import { balancesQuery } from 'lib/user';
+import { balancesQuery, nxsTotalBalance } from 'lib/user';
 import { formatNumber } from 'lib/intl';
 
 __ = __context('Transactions.Balances');
@@ -88,13 +88,7 @@ export default function Balances() {
   const { modern } = useTheme();
   const [nxsBalances, tokenBalances] = balancesQuery.use() || [];
 
-  const total =
-    nxsBalances &&
-    nxsBalances.available +
-      nxsBalances.unclaimed +
-      nxsBalances.unconfirmed +
-      nxsBalances.stake +
-      nxsBalances.immature;
+  const total = nxsTotalBalance(nxsBalances);
 
   if (modern) {
     const pending = nxsBalances ? nxsBalances.unclaimed + nxsBalances.unconfirmed + nxsBalances.immature : null;
