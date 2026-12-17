@@ -108,7 +108,7 @@ async function openPickThemeFileDialog() {
 
 async function exportThemeFileDialog() {
   const path = await ipcRenderer.invoke('show-save-dialog', {
-    title: 'Save Theme File',
+    title: __('Save Theme File'),
     properties: ['saveFile'],
     filters: [{ name: 'Theme JSON', extensions: ['json'] }],
   });
@@ -117,6 +117,7 @@ async function exportThemeFileDialog() {
     if (err) {
       console.error(err);
       showNotification(err?.message, 'error');
+      return;
     }
     showNotification(__('Theme exported'), 'success');
   });
