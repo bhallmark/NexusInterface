@@ -3,9 +3,10 @@ import log from 'electron-log';
 import LoginModal from 'components/LoginModal';
 import { store, subscribe } from 'lib/store';
 import { callAPI } from 'lib/api';
-import { blocksAtom, isCoreConnected } from 'lib/coreInfo';
+import { blocksAtom, isCoreConnected, multiUserAtom } from 'lib/coreInfo';
 import { settingsAtom, updateSettings } from 'lib/settings';
-import { loggedInAtom } from 'lib/session';
+import { loggedInAtom, logOut } from 'lib/session';
+import { openErrorDialog } from 'lib/dialog';
 import { showNotification, openModal, isModalOpen } from 'lib/ui';
 import { navigate } from 'lib/wallet';
 
@@ -58,11 +59,20 @@ async function check() {
 }
 
 /** Login for the new user, its name already filled in */
-export function openRegistrationLogin() {
+//asked = the user clicked Log in, then another user logged in now is logged out first (one user per core)
+export async function openRegistrationLogin(asked = false) {
   const pending = store.get(settingsAtom).pendingRegistration;
-  if (!store.get(loggedInAtom) && !isModalOpen(LoginModal)) {
-    openModal(LoginModal, { username: pending?.username });
+  if (isModalOpen(LoginModal)) return;
+  if (store.get(loggedInAtom) && !store.get(multiUserAtom)) {
+    if (!asked) return;
+    try {
+      await logOut();
+    } catch (err: any) {
+      openErrorDialog({ message: __('Error logging out'), note: err?.message });
+      return;
+    }
   }
+  openModal(LoginModal, { username: pending?.username });
 }
 
 export function startRegistration(username: string) {

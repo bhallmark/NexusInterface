@@ -6,7 +6,8 @@ import { keyframes } from '@emotion/react';
 
 import Button from 'components/Button';
 import Spinner from 'components/Spinner';
-import { blocksAtom, coreConnectedAtom, coreStuckAtom } from 'lib/coreInfo';
+import { blocksAtom, coreConnectedAtom, coreStuckAtom, multiUserAtom } from 'lib/coreInfo';
+import { loggedInAtom } from 'lib/session';
 import { settingAtoms } from 'lib/settings';
 import { restartStuckCore } from 'lib/coreHealth';
 import {
@@ -166,6 +167,9 @@ export default function RegistrationScreen() {
   const connected = useAtomValue(coreConnectedAtom);
   const stuck = useAtomValue(coreStuckAtom);
   const manualDaemon = useAtomValue(settingAtoms.manualDaemon);
+  const loggedIn = useAtomValue(loggedInAtom);
+  const multiUser = useAtomValue(multiUserAtom);
+  const otherUserLoggedIn = loggedIn && !multiUser;
   const { pathname } = useLocation();
   const [now, setNow] = useState(Date.now());
   const recent = useRef<number[]>([]);
@@ -266,8 +270,10 @@ export default function RegistrationScreen() {
               {__('Your user is on the blockchain. Log in to start using it.')}
             </div>
             <Links>
-              <Button skin="primary" onClick={openRegistrationLogin}>
-                {__('Log in')}
+              <Button skin="primary" onClick={() => openRegistrationLogin(true)}>
+                {otherUserLoggedIn
+                  ? __('Log out and log in as %{username}', { username: pending.username })
+                  : __('Log in')}
               </Button>
               <Button skin="hyperlink" onClick={stopWaitingForRegistration}>
                 {__('Close')}
