@@ -196,7 +196,8 @@ export async function isRepoFromNexus(repository: Repository | undefined) {
 
   if (owner === 'Nexusoft') return true;
 
-  const nexusOrgUsers = await getNexusOrgUsers();
+  //github refuses when rate limited, the module still loads, just not marked as from Nexus
+  const nexusOrgUsers = await getNexusOrgUsers().catch(() => null);
   if (!nexusOrgUsers) return false;
   else return nexusOrgUsers.includes(owner);
 }

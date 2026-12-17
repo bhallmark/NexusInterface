@@ -438,7 +438,7 @@ export async function prepareModules() {
   try {
     if (!fs.existsSync(modulesDir)) return;
     // Call getNexusOrgUsers() to fire up the request as early as possible
-    getNexusOrgUsers();
+    getNexusOrgUsers().catch(() => {});
     const { devModulePaths = [] } = store.get(settingsAtom);
     const childNames = await fs.promises.readdir(modulesDir);
     const childPaths = childNames.map((name) => join(modulesDir, name));
