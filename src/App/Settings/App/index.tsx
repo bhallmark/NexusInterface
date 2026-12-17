@@ -190,9 +190,6 @@ export default function SettingsApp() {
         />
       </SettingsField>
 
-      </Group>
-      <Group title={__('Updates')}>
-
       <SettingsField className="app-setting"
         connectLabel
         label={__('Stay logged in when the core restarts')}
@@ -206,7 +203,11 @@ export default function SettingsApp() {
         />
       </SettingsField>
 
-      <SettingsField
+      </Group>
+      <Group title={__('Updates')}>
+
+
+      <SettingsField className="app-setting"
         connectLabel
         label={
           <span>
