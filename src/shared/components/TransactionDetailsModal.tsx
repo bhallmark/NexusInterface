@@ -174,6 +174,8 @@ export default function TransactionDetailsModal({ txid }) {
               </InfoField>
             )}
           </>
+        ) : failed ? (
+          <p role="alert">{__('Error loading transaction')}</p>
         ) : (
           <WaitingMessage>
             {__('Loading transaction details...')}
