@@ -226,6 +226,9 @@ let downloadRequests: Record<string, ClientRequest | null> = {};
 export const getDownloadRequest = (moduleName: string) =>
   downloadRequests[moduleName];
 
+//the throttled progress update can fire after the download ended and must not bring the bar back
+const endedDownloads = new Set<string>();
+
 const updateDownloadProgress = throttled(
   ({
     moduleName,
@@ -238,6 +241,7 @@ const updateDownloadProgress = throttled(
     totalSize: number;
     downloadRequest: ClientRequest;
   }) => {
+    if (endedDownloads.has(moduleName)) return;
     downloadRequests[moduleName] = downloadRequest;
     store.set(moduleDownloadsAtom, (downloads) => ({
       ...downloads,
@@ -387,6 +391,7 @@ export async function downloadAndInstall({
   releaseId: number | 'latest';
 }) {
   let filePath: string | null = null;
+  endedDownloads.delete(moduleName);
   try {
     store.set(moduleDownloadsAtom, (downloads) => ({
       ...downloads,
@@ -434,6 +439,7 @@ export async function downloadAndInstall({
       note: err?.message,
     });
   } finally {
+    endedDownloads.add(moduleName);
     downloadRequests[moduleName] = null;
     store.set(moduleDownloadsAtom, (downloads) => ({
       ...downloads,

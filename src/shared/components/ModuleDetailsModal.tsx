@@ -1,5 +1,6 @@
 // External
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import ModalLockContext from 'context/modalLock';
 import styled from '@emotion/styled';
 import { useAtomValue } from 'jotai';
 
@@ -403,12 +404,16 @@ function Installer({
   module: ProductionModule;
 }) {
   const [installing, setInstalling] = useState(false);
+  //closing the window mid-install would delete the files still being copied
+  const lockModal = useContext(ModalLockContext);
 
   const doInstall = async () => {
     setInstalling(true);
+    lockModal?.(true);
     try {
       await install();
     } finally {
+      lockModal?.(false);
       setInstalling(false);
     }
   };
