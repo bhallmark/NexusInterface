@@ -121,6 +121,14 @@ export default function AmountField({
     source?.token?.decimals ??
     (source?.account as any)?.decimals ??
     (source?.account?.token === '0' ? 6 : undefined);
+  //plain digits, String(5e-7) would give 5e-7 which the amount check refuses
+  const fullAmountText =
+    typeof fullAmount === 'number'
+      ? (() => {
+          const text = fullAmount.toFixed(sourceDecimals ?? 6);
+          return text.includes('.') ? text.replace(/\.?0+$/, '') : text;
+        })()
+      : fullAmount;
   const validateAmount = useMemo(
     () => amountCheck(sourceDecimals, fullAmount),
     [sourceDecimals, fullAmount]
@@ -173,7 +181,7 @@ export default function AmountField({
         <AmountInput id={inputId} name={amountFieldName} skin="filled-inverted" placeholder="0.00000" validate={validateAmount}
           config={{ format: (value) => typeof value === 'string' ? value.replace(',', '.') : value }}
           right={<span className="amount-unit">{source ? TokenName.from(source) : 'NXS'}</span>} />
-        <Button type="button" skin="primary" disabled={!fullAmount} onClick={() => form.change(amountFieldName, fullAmount)}>{__('MAX')}</Button>
+        <Button type="button" skin="primary" disabled={!fullAmount} onClick={() => form.change(amountFieldName, fullAmountText)}>{__('MAX')}</Button>
       </>}
     </FormField>
     {!!currency && !!price && source?.account?.token === '0' && <FormField connectLabel label={__('%{currency} amount', { currency: currency })}><AmountInput name={fiatAmountFieldName} skin="filled-inverted" placeholder="0.00" /></FormField>}
@@ -199,7 +207,7 @@ export default function AmountField({
                 <SendAllLink
                   onClick={(evt) => {
                     evt.preventDefault();
-                    form.change(amountFieldName, fullAmount);
+                    form.change(amountFieldName, fullAmountText);
                   }}
                 >
                   {__('All')}
