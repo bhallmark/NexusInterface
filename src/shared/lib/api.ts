@@ -7,6 +7,9 @@ import { activeSessionIdAtom } from 'lib/session';
 import { store } from 'lib/store';
 
 const requestTimeoutMs = 120000;
+const writeEndpoint = /\/(debit|credit|create|set|execute|cancel|claim|transfer|void|update|tokenize|burn)\//;
+
+__ = __context('API');
 
 export interface RequestSample {
   endpoint: string;
@@ -94,7 +97,17 @@ function sendRequest({
 
       //a request the core never answers would stall its query's polling till restart
       req.setTimeout(requestTimeoutMs, () => {
-        req.destroy(new Error('Request timed out'));
+        //a write the core is still working on may go through, a retry could send twice
+        const write = writeEndpoint.test(String(options.path || ''));
+        req.destroy(
+          new Error(
+            write
+              ? __(
+                  'The core did not answer within 2 minutes. It may still complete this action, so check your transactions before you try again.'
+                )
+              : 'Request timed out'
+          )
+        );
       });
 
       req.on('error', (err) => {
