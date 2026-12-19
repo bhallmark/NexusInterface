@@ -149,10 +149,10 @@ export default class Globe extends Component {
       controls.update();
       scene.add(camera);
       if (modernGlobe) {
-        scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-        // Soft camera-relative lighting reveals terrain without overpowering peer pillars.
-        const sunlight = new THREE.DirectionalLight(0xffffff, 0.65);
-        sunlight.position.set(-200, 250, 350);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+        // Side lighting gives the elevation normals visible highlights and shadows.
+        const sunlight = new THREE.DirectionalLight(0xffffff, 1.85);
+        sunlight.position.set(-350, 200, 150);
         camera.add(sunlight);
       }
 
@@ -181,27 +181,29 @@ export default class Globe extends Component {
       const newWorld = this.props.mapLayout ? createPeerMapMaterial(importworld, this.props.mapColor || this.props.globeColor, this.props.mapGlowColor || this.props.archColor) : modernGlobe ? new THREE.MeshPhongMaterial({
         ...globeMaterialOptions,
         bumpMap: elevation,
-        bumpScale: 3.5,
+        bumpScale: 12,
         displacementMap: elevation,
-        displacementScale: 1.8,
-        displacementBias: -0.3,
+        displacementScale: 6,
+        displacementBias: 0,
         shininess: 8,
         specular: 0x080808,
       }) : new THREE.MeshBasicMaterial(globeMaterialOptions);
       if (modernGlobe) {
-        // The geographic mask has black land and white water. Lift land into
-        // the theme color so lighting can reveal valleys and mountain ridges.
+        // Keep the Nexus blue hue, but let lighting drive most of its brightness
+        // so bump-mapped ridges remain visible. The mask has black land.
         newWorld.onBeforeCompile = shader => {
-          shader.fragmentShader = shader.fragmentShader.replace(
+          shader.uniforms.nexusLandColor = { value: new THREE.Color('#00b7fa') };
+          shader.fragmentShader = 'uniform vec3 nexusLandColor;\n' + shader.fragmentShader.replace(
             '#include <map_fragment>',
             `#ifdef USE_MAP
-              vec4 geography = texture2D(map, vUv);
+              vec4 geography = texture2D(map, vMapUv);
               float land = 1.0 - smoothstep(0.35, 0.65, geography.r);
-              diffuseColor.rgb *= mix(0.12, 0.75, land);
+              diffuseColor.rgb = mix(diffuseColor.rgb * 0.12, nexusLandColor * 0.9, land);
+              totalEmissiveRadiance += nexusLandColor * 0.1 * land;
             #endif`
           );
         };
-        newWorld.customProgramCacheKey = () => 'globe-terrain-v5';
+        newWorld.customProgramCacheKey = () => 'globe-terrain-v8';
       }
 
       const mesh = new THREE.Mesh(sphere, newWorld);

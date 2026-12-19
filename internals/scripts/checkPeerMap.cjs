@@ -42,6 +42,26 @@ const globe = new Point(40, -100, { peerConnections: 1 });
 assert(Math.abs(globe.pillar.position.length() - 125) < 0.001);
 const source = fs.readFileSync('src/App/Overview/Globe.js', 'utf8');
 const ast = babel.parseSync(source, { configFile:false, babelrc:false, presets:['@babel/preset-react'] });
+// Execute the actual globe shader hook against the installed Three.js shader.
+// Its map sampler must use the same UV varying as the built-in map chunk.
+let globeShaderHook;
+babel.traverse(ast, {
+  AssignmentExpression(path) {
+    const { left, right } = path.node;
+    if (left.object?.name === 'newWorld' && left.property?.name === 'onBeforeCompile') {
+      globeShaderHook = vm.runInNewContext(`(${source.slice(right.start, right.end)})`, { THREE });
+    }
+  },
+});
+assert.equal(typeof globeShaderHook, 'function');
+const globeShader = { fragmentShader: THREE.ShaderLib.phong.fragmentShader, uniforms: {} };
+globeShaderHook(globeShader);
+assert.equal(globeShader.uniforms.nexusLandColor.value.getHexString(), '00b7fa');
+const mapUV = THREE.ShaderChunk.map_fragment.match(/texture2D\(\s*map,\s*(\w+)\s*\)/)[1];
+assert.match(globeShader.fragmentShader, new RegExp(`texture2D\\(map, ${mapUV}\\)`));
+assert.doesNotMatch(globeShader.fragmentShader, /texture2D\(map, vUv\)/);
+assert.match(THREE.ShaderChunk.uv_pars_fragment, new RegExp(`varying vec2 ${mapUV};`));
+console.log('PASS: modern globe geography uses the installed Phong map UV varying.');
 const ipFunction = ast.program.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === 'peerIP');
 const ipSandbox = { isIP: require('net').isIP };
 vm.runInNewContext(source.slice(ipFunction.start, ipFunction.end) + '; this.parse = peerIP;', ipSandbox);
