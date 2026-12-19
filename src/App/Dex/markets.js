@@ -12,7 +12,7 @@ export function marketTokens(records, includeUnnamed = false) {
     // readable tickers that contain digits (for example, TOKEN2).
     if (!includeUnnamed && (!name || name === token || /^[1-9A-HJ-NP-Za-km-z]{40,}$/.test(name) ||
         (name.length >= 16 && /^\d+(?:[xX]\d+)*$/.test(name)))) continue;
-    tokens.set(token, { token, ticker: ticker || token });
+    tokens.set(token, { token, ticker: ticker || token, ...(record.decimals != null ? { decimals: record.decimals } : {}) });
   }
   return [...tokens.values()];
 }
