@@ -10,7 +10,7 @@
  */
 
 // External
-import { useRef, useEffect, HTMLAttributes, LegacyRef } from 'react';
+import { useRef, useEffect, HTMLAttributes, LegacyRef, CSSProperties } from 'react';
 import ReactDOM from 'react-dom';
 import styled from '@emotion/styled';
 
@@ -60,6 +60,7 @@ export interface OverlayProps extends HTMLAttributes<HTMLDivElement> {
   dimBackground?: boolean;
   onBackgroundClick?: () => void;
   backgroundRef?: LegacyRef<HTMLDivElement>;
+  backgroundStyle?: CSSProperties;
   zPriority?: number;
 }
 
@@ -67,6 +68,7 @@ export default function Overlay({
   dimBackground,
   onBackgroundClick,
   backgroundRef,
+  backgroundStyle,
   children,
   zPriority,
   portalContainer,
@@ -93,6 +95,7 @@ export default function Overlay({
     <OverlayComponent contained={!!portalContainer} zPriority={zPriority} {...rest}>
       <OverlayBackground
         ref={backgroundRef}
+        style={backgroundStyle}
         dimmed={dimBackground}
         onClick={onBackgroundClick}
       />

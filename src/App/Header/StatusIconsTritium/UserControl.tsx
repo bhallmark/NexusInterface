@@ -1,5 +1,5 @@
 // External
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import styled from '@emotion/styled';
 import { useAtomValue } from 'jotai';
 
@@ -25,6 +25,11 @@ const UserControlComponent = styled(StatusIcon)(themeStyles([({
 }) => ({
   display: 'flex',
   alignItems: 'center',
+  appearance: 'none',
+  background: 'transparent',
+  border: 0,
+  padding: 0,
+  font: 'inherit',
   cursor: 'pointer',
   color: theme.primary,
   transitionProperty: 'color, filter',
@@ -61,11 +66,39 @@ const UserControlComponent = styled(StatusIcon)(themeStyles([({
 export default function UserControl() {
   const { modern } = useTheme();
   const [open, setOpen] = useState(false);
-  const controlRef = useRef<HTMLDivElement>(null);
+  const [headerBottom, setHeaderBottom] = useState(0);
+  const controlRef = useRef<HTMLButtonElement>(null);
   const loggedIn = useAtomValue(loggedInAtom);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    const header = controlRef.current?.closest('header');
+    if (!header) return;
+    const updatePosition = () => setHeaderBottom(header.getBoundingClientRect().bottom);
+    updatePosition();
+    const observer = new ResizeObserver(updatePosition);
+    observer.observe(header);
+    window.addEventListener('resize', updatePosition);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        controlRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
   const openDropdown = () => {
-    setOpen(true);
+    setOpen((value) => !value);
   };
 
   const closeDropdown = () => {
@@ -80,7 +113,8 @@ export default function UserControl() {
     return {
       minWidth: 120,
       top: rect.bottom + 18,
-      right: window.innerWidth - rect.right,
+      right: Math.max(12, window.innerWidth - rect.right),
+      maxHeight: Math.max(120, window.innerHeight - rect.bottom - 30),
     };
   };
 
@@ -104,7 +138,7 @@ export default function UserControl() {
         />
       </UserControlComponent>
       {open && (
-        <Overlay onBackgroundClick={closeDropdown}>
+        <Overlay data-user-menu-lightbox dimBackground style={{ top: headerBottom }} backgroundStyle={{ top: headerBottom }} onBackgroundClick={closeDropdown}>
           <UserDropdown
             closeDropdown={closeDropdown}
             style={getDropdownStyle()}
@@ -113,20 +147,24 @@ export default function UserControl() {
       )}
     </>) : (<>
       <UserControlComponent
+        as="button"
+        type="button"
+        aria-label={__('Account menu')}
+        aria-expanded={open}
         ref={controlRef}
         onClick={openDropdown}
         loggedIn={loggedIn}
       >
         <Icon icon={userIcon} />
         <Arrow
-          direction="down"
+          direction={open ? 'up' : 'down'}
           width={10}
           height={6}
           style={{ marginLeft: 5 }}
         />
       </UserControlComponent>
       {open && (
-        <Overlay onBackgroundClick={closeDropdown}>
+        <Overlay data-user-menu-lightbox dimBackground style={{ top: headerBottom }} backgroundStyle={{ top: headerBottom }} onBackgroundClick={closeDropdown}>
           <UserDropdown
             closeDropdown={closeDropdown}
             style={getDropdownStyle()}

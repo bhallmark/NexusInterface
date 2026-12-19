@@ -17,7 +17,6 @@ import transactionsIcon from 'icons/transaction.svg';
 import addressBookIcon from 'icons/address-book.svg';
 import settingsIcon from 'icons/settings.svg';
 import consoleIcon from 'icons/console.svg';
-import userIcon from 'icons/user.svg';
 import walletIcon from 'icons/wallet.svg';
 import stakingIcon from 'icons/staking.svg';
 import registryIcon from 'icons/blockexplorer-invert-white.svg';
@@ -125,6 +124,7 @@ const NavBar = styled.div(themeStyles([{
 }]));
 
 const MenuToggle = styled.button(({ theme }) => ({
+  'body:has([data-user-menu-lightbox]) &': { visibility: 'hidden' },
   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12,
   width: '100%', height: 'var(--header-height)', flexShrink: 0,
   boxSizing: 'border-box', padding: 8, borderRadius: 6,
@@ -243,12 +243,6 @@ export default function Navigation({ expanded, onToggle, autoHide = false }) {
           {__('Overview')}
         </NavItem>
 
-        {
-          <NavItem expanded={expanded} icon={userIcon} to="/User">
-            {__('User')}
-          </NavItem>
-        }
-
         <NavItem expanded={expanded} icon={walletIcon} to="/Wallets">
           {__('Wallets')}
         </NavItem>
@@ -296,12 +290,6 @@ export default function Navigation({ expanded, onToggle, autoHide = false }) {
         <NavItem icon={logoIcon} end to="/">
           {__('Overview')}
         </NavItem>
-
-        {
-          <NavItem icon={userIcon} to="/User">
-            {__('User')}
-          </NavItem>
-        }
 
         <NavItem icon={walletIcon} to="/Wallets">
           {__('Wallets')}

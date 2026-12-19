@@ -4,12 +4,20 @@ import { Link } from 'react-router';
 import { useAtomValue } from 'jotai';
 
 import Dropdown, { DropdownComponent } from 'components/Dropdown';
+import Icon from 'components/Icon';
+import userIcon from 'icons/user.svg';
+import lockIcon from 'icons/padlock.svg';
+import recoveryIcon from 'icons/life-ring.svg';
+import logoutIcon from 'icons/logout.svg';
+import switchIcon from 'icons/swap.svg';
+import loginIcon from 'icons/padlock-open.svg';
+import plusIcon from 'icons/plus.svg';
 import LoginModal from 'components/LoginModal';
 import NewUserModal from 'components/NewUserModal';
 import SetRecoveryModal from 'components/SetRecoveryModal';
+import ChangePasswordPinModal from 'components/ChangePasswordPinModal';
 import { multiUserAtom } from 'lib/coreInfo';
 import { openModal, showNotification } from 'lib/ui';
-import { timing, animations, consts } from 'styles';
 import {
   logOut,
   loggedInAtom,
@@ -23,8 +31,26 @@ import themeStyles from 'utils/themeStyles';
 
 __ = __context('Header.UserDropdown');
 
-const UserDropdownComponent = DropdownComponent;
-const MenuItem = Dropdown.MenuItem;
+const UserDropdownComponent = styled(DropdownComponent)({
+  width: 260,
+  maxWidth: 'calc(100vw - 24px)',
+  boxSizing: 'border-box',
+  overflowY: 'auto',
+});
+const MenuItem = styled(Dropdown.MenuItem.withComponent('button'))({
+  width: '100%',
+  boxSizing: 'border-box',
+  border: 0,
+  background: 'transparent',
+  color: 'inherit',
+  font: 'inherit',
+  textAlign: 'left',
+  textDecoration: 'none',
+  whiteSpace: 'normal',
+  gap: 12,
+  '> svg': { width: 18, height: 18, flexShrink: 0, color: 'inherit', fill: 'currentColor' },
+  '&:disabled': { opacity: 0.5, cursor: 'wait' },
+});
 const Separator = Dropdown.Separator;
 
 const CurrentUser = styled.div(themeStyles([{
@@ -66,6 +92,26 @@ function LoggedInDropdown({ closeDropdown }: LoggedInDropdownProps) {
       </CurrentUser>
       <Separator />
 
+      <MenuItem as={Link} to="/User" onClick={closeDropdown}>
+        <Icon icon={userIcon} aria-hidden="true" />
+        {__('User profile')}
+      </MenuItem>
+      <MenuItem onClick={() => {
+        closeDropdown();
+        openModal(ChangePasswordPinModal);
+      }}>
+        <Icon icon={lockIcon} aria-hidden="true" />
+        {__('Change password & PIN')}
+      </MenuItem>
+      <MenuItem onClick={() => {
+        closeDropdown();
+        openModal(SetRecoveryModal);
+      }}>
+        <Icon icon={recoveryIcon} aria-hidden="true" style={{ fill: 'none', stroke: 'currentColor' }} />
+        {hasRecoveryPhrase ? __('Recovery settings') : __('Set recovery phrase')}
+      </MenuItem>
+      <Separator />
+
       {multiUser && (
         <>
           <MenuItem
@@ -74,6 +120,7 @@ function LoggedInDropdown({ closeDropdown }: LoggedInDropdownProps) {
               closeDropdown();
             }}
           >
+            <Icon icon={switchIcon} aria-hidden="true" />
             {__('Switch user')}
           </MenuItem>
           <MenuItem
@@ -82,29 +129,8 @@ function LoggedInDropdown({ closeDropdown }: LoggedInDropdownProps) {
               closeDropdown();
             }}
           >
+            <Icon icon={loginIcon} aria-hidden="true" />
             {__('Log in to another user')}
-          </MenuItem>
-          <Separator />
-        </>
-      )}
-
-      <Link to="/User/Accounts" onClick={closeDropdown}>
-        <MenuItem>{__('Accounts')}</MenuItem>
-      </Link>
-      <Link to="/Registry/Tokens" onClick={closeDropdown}>
-        <MenuItem>{__('Tokens')}</MenuItem>
-      </Link>
-      <Separator />
-
-      {!hasRecoveryPhrase && (
-        <>
-          <MenuItem
-            onClick={() => {
-              openModal(SetRecoveryModal);
-              closeDropdown();
-            }}
-          >
-            {__('Set recovery phrase')}
           </MenuItem>
           <Separator />
         </>
@@ -123,6 +149,7 @@ function LoggedInDropdown({ closeDropdown }: LoggedInDropdownProps) {
           showNotification('Logged out');
         }}
       >
+        <Icon icon={logoutIcon} aria-hidden="true" style={{ fill: 'none' }} />
         {multiUser ? __('Log out of all users') : __('Log out')}
       </MenuItem>
     </>
@@ -143,6 +170,7 @@ function NotLoggedInDropdown({ closeDropdown }: NotLoggedInDropdownProps) {
           closeDropdown();
         }}
       >
+        <Icon icon={loginIcon} aria-hidden="true" />
         {__('Log in')}
       </MenuItem>
       {multiUser && (
@@ -152,6 +180,7 @@ function NotLoggedInDropdown({ closeDropdown }: NotLoggedInDropdownProps) {
             closeDropdown();
           }}
         >
+          <Icon icon={switchIcon} aria-hidden="true" />
           {__('Switch user')}
         </MenuItem>
       )}
@@ -161,6 +190,7 @@ function NotLoggedInDropdown({ closeDropdown }: NotLoggedInDropdownProps) {
           closeDropdown();
         }}
       >
+        <Icon icon={plusIcon} aria-hidden="true" />
         {__('Create new user')}
       </MenuItem>
     </>
@@ -186,8 +216,4 @@ export default function UserDropdown({
       )}
     </UserDropdownComponent>
   );
-}
-
-interface MenuItemProps {
-  disabled?: boolean;
 }
