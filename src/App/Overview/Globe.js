@@ -198,12 +198,12 @@ export default class Globe extends Component {
             `#ifdef USE_MAP
               vec4 geography = texture2D(map, vMapUv);
               float land = 1.0 - smoothstep(0.35, 0.65, geography.r);
-              diffuseColor.rgb = mix(diffuseColor.rgb * 0.12, nexusLandColor * 0.9, land);
+              diffuseColor.rgb = mix(diffuseColor.rgb * 0.04, nexusLandColor * 0.9, land);
               totalEmissiveRadiance += nexusLandColor * 0.1 * land;
             #endif`
           );
         };
-        newWorld.customProgramCacheKey = () => 'globe-terrain-v8';
+        newWorld.customProgramCacheKey = () => 'globe-terrain-v9';
       }
 
       const mesh = new THREE.Mesh(sphere, newWorld);
