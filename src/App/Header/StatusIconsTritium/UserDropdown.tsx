@@ -7,7 +7,7 @@ import Dropdown, { DropdownComponent } from 'components/Dropdown';
 import Icon from 'components/Icon';
 import userIcon from 'icons/user.svg';
 import lockIcon from 'icons/padlock.svg';
-import recoveryIcon from 'icons/life-ring.svg';
+import recoveryIcon from 'icons/key.svg';
 import logoutIcon from 'icons/logout.svg';
 import switchIcon from 'icons/swap.svg';
 import loginIcon from 'icons/padlock-open.svg';
@@ -107,7 +107,7 @@ function LoggedInDropdown({ closeDropdown }: LoggedInDropdownProps) {
         closeDropdown();
         openModal(SetRecoveryModal);
       }}>
-        <Icon icon={recoveryIcon} aria-hidden="true" style={{ fill: 'none', stroke: 'currentColor' }} />
+        <Icon icon={recoveryIcon} aria-hidden="true" />
         {hasRecoveryPhrase ? __('Recovery settings') : __('Set recovery phrase')}
       </MenuItem>
       <Separator />
