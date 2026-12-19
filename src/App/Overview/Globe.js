@@ -156,16 +156,28 @@ export default class Globe extends Component {
         camera.add(sunlight);
       }
 
+      let mesh;
+      let geographyReady = false;
+      let terrainReady = !modernGlobe;
+      const updateSurfaceVisibility = () => {
+        if (mesh) mesh.visible = geographyReady && terrainReady;
+      };
       const importworld = new THREE.TextureLoader().load(world, (texture) => {
         if (this.unmounted) {
           texture.dispose();
           return;
         }
-        mesh.visible = true;
+        geographyReady = true;
+        updateSurfaceVisibility();
       });
       importworld.anisotropy = 4;
       const elevation = !modernGlobe ? null : new THREE.TextureLoader().load(terrain, texture => {
-        if (this.unmounted) texture.dispose();
+        if (this.unmounted) {
+          texture.dispose();
+          return;
+        }
+        terrainReady = true;
+        updateSurfaceVisibility();
       });
       if (elevation) {
         elevation.wrapS = THREE.RepeatWrapping;
@@ -206,10 +218,10 @@ export default class Globe extends Component {
         newWorld.customProgramCacheKey = () => 'globe-terrain-v9';
       }
 
-      const mesh = new THREE.Mesh(sphere, newWorld);
+      mesh = new THREE.Mesh(sphere, newWorld);
       // An unloaded sampler is black, which the map shader interprets as land.
-      // Keep the plane transparent until the geographic texture is available.
-      mesh.visible = !this.props.mapLayout;
+      // Reveal the surface only when its geography and terrain are available.
+      updateSurfaceVisibility();
 
       if (this.props.mapLayout) mesh.rotation.x = -Math.PI / 2;
       globe.add(mesh);
