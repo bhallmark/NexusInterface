@@ -3,6 +3,44 @@ const fs = require('fs');
 const vm = require('vm');
 const babel = require('@babel/core');
 const source = fs.readFileSync('src/App/Overview/Globe.js', 'utf8');
+const THREE = require('three');
+const surfaceSource = source.slice(source.indexOf('      let mesh;'), source.indexOf('      if (this.props.mapLayout) mesh.rotation.x'));
+function surfaceHarness(modernGlobe = true, synchronous = false) {
+ const pending = {};
+ const context = {
+  THREE: { ...THREE, TextureLoader: class {
+   load(name, ready) {
+    const texture = new THREE.Texture();
+    pending[name] = () => ready(texture);
+    if (synchronous) ready(texture);
+    return texture;
+   }
+  } },
+  Color: require('color').default, modernGlobe, world: 'world', terrain: 'terrain',
+  renderer: { capabilities: { getMaxAnisotropy: () => 8 } },
+  sphere: new THREE.SphereGeometry(1, 8, 8),
+  props: { globeColor: '#0097e4' },
+ };
+ vm.runInNewContext(`${surfaceSource}\nthis.surface = mesh;`, context);
+ return { context, pending };
+}
+for (const order of [['world', 'terrain'], ['terrain', 'world']]) {
+ const { context, pending } = surfaceHarness();
+ assert.equal(context.surface.visible, false, 'No solid land color before textures load');
+ pending[order[0]]();
+ assert.equal(context.surface.visible, false, 'Wait for both textures regardless of load order');
+ pending[order[1]]();
+ assert.equal(context.surface.visible, true);
+}
+assert.equal(surfaceHarness(true, true).context.surface.visible, true, 'Cached textures can finish before mesh creation');
+const legacy = surfaceHarness(false);
+legacy.pending.world();
+assert.equal(legacy.context.surface.visible, true, 'Classic globe only needs geography');
+const removed = surfaceHarness();
+removed.context.unmounted = true;
+removed.pending.world(); removed.pending.terrain();
+assert.equal(removed.context.surface.visible, false, 'Late texture loads do not reveal an unmounted globe');
+console.log('PASS: globe stays hidden until textures are ready, either load order, cached textures, classic loading, and late callbacks.');
 const ast = babel.parseSync(source, {configFile:false, babelrc:false, presets:['@babel/preset-react']});
 const globe = ast.program.body.find(n => n.type === 'ExportDefaultDeclaration').declaration;
 const method = globe.body.body.find(n => n.key?.name === 'pointRegister');

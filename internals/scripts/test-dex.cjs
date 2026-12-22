@@ -2,18 +2,31 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const babel = require('@babel/core');
 const Module = require('node:module');
-const filename = require('node:path').resolve('src/App/Dex/model.js');
-const compiled = babel.transformSync(fs.readFileSync(filename, 'utf8'), {
-  configFile: false, babelrc: false,
-  presets: [['@babel/preset-env', { targets: { node: 'current' } }]],
-}).code;
-const loaded = new Module(filename);
-loaded._compile(compiled, filename);
-const { units, validateOrder, readOrders, matchesPair } = loaded.exports;
+const path = require('node:path');
+//model.js translates its errors, outside the app the text stays english
+globalThis.__ = undefined;
+globalThis.__context = () => (text, vars) => String(text).replace(/%\{(\w+)\}/g, (m, k) => (vars && k in vars ? vars[k] : m));
+//compile a source file and resolve the webpack 'utils/' alias to src/shared/utils
+function load(filename) {
+  const compiled = babel.transformSync(fs.readFileSync(filename, 'utf8'), {
+    configFile: false, babelrc: false,
+    presets: [['@babel/preset-env', { targets: { node: 'current' }, modules: 'commonjs' }]],
+  }).code;
+  const loaded = new Module(filename);
+  loaded.filename = filename;
+  loaded.paths = Module._nodeModulePaths(path.dirname(filename));
+  loaded.require = (id) => id.startsWith('utils/')
+    ? load(path.resolve('src/shared', `${id}.js`))
+    : Module.prototype.require.call(loaded, id);
+  loaded._compile(compiled, filename);
+  return loaded.exports;
+}
+const model = load(path.resolve('src/App/Dex/model.js'));
+const { units, validateOrder, readOrders, matchesPair } = model;
 const nxs = { address: 'nxs-account', token: '0', balance: '10', decimals: 6 };
 const token = { address: 'token-account', token: 'token-id', balance: '25', decimals: 2 };
 const sell = { amount: '20.00', price: '2.00', from: token, to: nxs, quote: 'token-id', side: 'sell' };
-assert.deepEqual(validateOrder(sell), { market: '0/token-id', amount: '20.00', price: '2.00', from: 'token-account', to: 'nxs-account' });
+assert.deepEqual(validateOrder(sell), { market: 'NXS/token-id', amount: '20.00', price: '2.00', from: 'token-account', to: 'nxs-account' });
 assert.equal(validateOrder({ ...sell, side: 'buy', amount: '3.000001', from: nxs, to: token }).amount, '3.000001');
 assert.equal(units('9007199254740993.01', 2), 900719925474099301n);
 for (const amount of ['0', '-1', '1e3', 'NaN', '26', '0.001']) {
@@ -34,7 +47,7 @@ const chartFilename = require('node:path').resolve('src/App/Dex/marketData.js');
 const chartModule = new Module(chartFilename);
 chartModule._compile(babel.transformSync(fs.readFileSync(chartFilename, 'utf8'), {
   configFile: false, babelrc: false,
-  presets: [['@babel/preset-env', { targets: { node: 'current' } }]],
+  presets: [['@babel/preset-env', { targets: { node: 'current' }, modules: 'commonjs' }]],
 }).code, chartFilename);
 const { marketBook, depthPoints } = chartModule.exports;
 const bid = { contract: { token: 'token-id', amount: 18 }, order: { token: '0', amount: 10 } };
@@ -48,7 +61,7 @@ assert.equal(marketBook([]).spread, null);
 assert.deepEqual(depthPoints([{ price: 2, size: 10 }, { price: 3, size: 5 }]), [{ x: 2, y: 10 }, { x: 3, y: 15 }]);
 console.log('Chart checks passed: bid/ask orientation, midpoint, spread, empty books, and cumulative depth.');
 
-const { estimateReceive } = loaded.exports;
+const { estimateReceive } = model;
 assert.equal(estimateReceive('10.00', '3.00', 2, 'sell'), '3.333333');
 assert.equal(estimateReceive('0.123456', '2.00', 2, 'buy'), '0.24');
 assert.equal(estimateReceive('3', '2', 0, 'buy'), '6');
@@ -80,16 +93,18 @@ assert.equal(candlePoints([{x: 0, y: 1}, {x: 86399999, y: 2}, {x: 86400000, y: 3
 console.log('Daily and calendar-month candle boundary checks passed.');
 const marketsFilename = require('node:path').resolve('src/App/Dex/markets.js');
 const marketsModule = new Module(marketsFilename);
-marketsModule.require = (name) => name === './model' ? loaded.exports : name === './marketData' ? chartModule.exports : require(name);
+marketsModule.require = (name) => name === './model' ? model : name === './marketData' ? chartModule.exports : require(name);
 marketsModule._compile(babel.transformSync(fs.readFileSync(marketsFilename, 'utf8'), {
   configFile: false, babelrc: false,
-  presets: [['@babel/preset-env', { targets: { node: 'current' } }]],
+  presets: [['@babel/preset-env', { targets: { node: 'current' }, modules: 'commonjs' }]],
 }).code, marketsFilename);
 const { marketTokens, sortMarkets, loadTokens, loadVolume } = marketsModule.exports;
 (async () => {
   const tokens = marketTokens([{token:'0'}, {token:'a',ticker:'A'}, {address:'b',ticker:'B'}, {token:'a',ticker:'Alpha'}]);
   assert.deepEqual(tokens.map(t => t.token), ['a', 'b']);
   assert.equal(tokens[0].ticker, 'Alpha');
+  assert.equal(marketTokens([{ address: 'token', ticker: 'TEST', decimals: 8 }])[0].decimals, 8);
+  assert.deepEqual(marketTokens([{address:'unnamed'}], true), [{token:'unnamed', ticker:'unnamed'}]);
   assert.deepEqual(sortMarkets([{token:'low',ticker:'BTC'}, {token:'high',ticker:'btc'}, {token:'local',ticker:'local:BTC'}, {token:'other',ticker:'ETH'}], {low:1,high:20,other:5}).map(t => t.token), ['high','other']);
   assert.deepEqual(marketTokens([{token:'unnamed'}, {token:'a',ticker:'1641720199343x125838909314433020'}, {token:'b',ticker:'12345678901234567890'}, {token:'c',ticker:'8ESD3HYWekXCpPDLb2VSW7FKWkE7KxAp1aKvPsnZNMnnb5yxeH6'}, {token:'d',ticker:'TOKEN2'}]).map(t => t.token), ['d']);
   assert.deepEqual(sortMarkets([...tokens, {token:'c',ticker:'C'}], {a:0,b:20}).map(t => t.token), ['b','a','c']);

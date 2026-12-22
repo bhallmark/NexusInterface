@@ -10,9 +10,9 @@ function load(file, mocks = {}) {
   const module = { exports: {} };
   const code = babel.transformSync(fs.readFileSync(file, 'utf8'), {
     filename: file, configFile: false, babelrc: false,
-    presets: ['@babel/preset-typescript', ['@babel/preset-env', { targets: { node: 'current' } }], ['@babel/preset-react', { runtime: 'automatic' }]],
+    presets: ['@babel/preset-typescript', ['@babel/preset-env', { targets: { node: 'current' }, modules: 'commonjs' }], ['@babel/preset-react', { runtime: 'automatic' }]],
   }).code;
-  vm.runInNewContext(code, { module, exports: module.exports, require: name => name.startsWith('icons/') ? {} : name === 'components/Icon' ? (() => null) : mocks[name] || require(name), __context: () => text => text });
+  vm.runInNewContext(code, { module, exports: module.exports, require: name => name.startsWith('icons/') ? {} : name === 'components/Icon' ? (() => null) : mocks[name] || require(name), __: text => text, __context: () => text => text });
   return module.exports;
 }
 const helpers = load('src/App/Staking/dashboardData.js');
@@ -41,8 +41,12 @@ const Dashboard = load('src/App/Staking/StakingDashboard.js', {
   'utils/color': load('src/shared/utils/color.ts'),
   jotai: { useAtomValue: fn => fn() },
   'lib/settings': { settingsAtom: () => state.settings },
-  'lib/coreInfo': { useCoreInfo: () => state.core.systemInfo },
-  'lib/session': { activeSessionIdAtom: () => state.user.session, stakeInfoQuery: { use: () => state.user.stakeInfo }, userStatusQuery: { use: () => state.user.status } },
+  'lib/coreInfo': { useCoreInfo: () => state.core.systemInfo, useCoreConnected: () => true },
+  'lib/staking': { stakingActionAtom: () => null, unstakePendingFor: () => false },
+  'lib/stakeSize': load('src/shared/lib/stakeSize.ts', { 'lib/dialog': { confirm: async () => false }, 'lib/intl': { formatNumber: String } }),
+  './StakeRewards': () => null,
+  './StakingGuide': () => null,
+  'lib/session': { activeSessionIdAtom: () => state.user.session, userGenesisAtom: () => 'genesis', stakeInfoQuery: { use: () => state.user.stakeInfo }, userStatusQuery: { use: () => state.user.status } },
   'components/Button': ({ children, skin, ...props }) => React.createElement('button', props, children),
   'components/AdjustStakeModal': () => null,
   'lib/ui': { openModal() {} },

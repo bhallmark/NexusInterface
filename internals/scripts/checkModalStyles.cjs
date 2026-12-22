@@ -9,7 +9,7 @@ function load(file, mocks = {}) {
   const module = { exports: {} };
   const code = babel.transformSync(fs.readFileSync(file, 'utf8'), {
     filename: file, configFile: false, babelrc: false,
-    presets: ['@babel/preset-typescript', ['@babel/preset-env', { targets: { node: 'current' } }], ['@babel/preset-react', { runtime: 'automatic' }]],
+    presets: ['@babel/preset-typescript', ['@babel/preset-env', { targets: { node: 'current' }, modules: 'commonjs' }], ['@babel/preset-react', { runtime: 'automatic' }]],
   }).code;
   vm.runInNewContext(code, { module, exports: module.exports, require: name => mocks[name] || require(name) });
   return module.exports;
@@ -23,6 +23,7 @@ const mocks = {
   'utils/misc': { refs: () => undefined },
   'components/Overlay': ({ children }) => React.createElement(React.Fragment, null, children),
   'utils/themeStyles': load('src/shared/utils/themeStyles.js').default,
+  'context/modalLock': load('src/shared/context/modalLock.ts'),
 };
 const Modal = load('src/shared/components/Modal.tsx', mocks).default;
 const Button = load('src/shared/components/Button.tsx', mocks).default;

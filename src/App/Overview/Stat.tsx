@@ -206,7 +206,7 @@ export default function Stat({
       align={tooltipAlign}
       position={tooltipPosition}
     >
-      <StatWrapper compact={compact} as={linkTo ? Link : undefined} to={linkTo || undefined}>
+      <StatWrapper compact={compact}>
         <StatContent>
           <StatLabel compact={compact}>{label}</StatLabel>
           <StatValue>{value}</StatValue>

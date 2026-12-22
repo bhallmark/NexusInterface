@@ -9,6 +9,7 @@ const { renderToStaticMarkup } = require('react-dom/server');
 const { ThemeProvider } = require('@emotion/react');
 const { MemoryRouter, Routes, Route } = require('react-router');
 const { atom, createStore, Provider, useAtomValue } = require('jotai');
+const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
 const root = path.resolve(__dirname, '../..');
 const store = createStore();
 const noop = () => {};
@@ -25,23 +26,23 @@ const mocks = {
   electron: { shell: { openExternal: noop }, clipboard: { writeText: noop }, ipcRenderer: { on: noop, send: noop, invoke: async () => {} } },
   'lib/store': { store, subscribe: noop, subscribeWithPrevious: noop, queryClient: { clear: noop } },
   'lib/settings': { settingsAtom: atom(settings), settingAtoms: new Proxy({}, { get: (_, key) => atom(settings[key]) }), updateSettings: noop },
-  'lib/session': { loggedInAtom: atom(true), usernameAtom: atom('Tester'), userGenesisAtom: atom(session.genesis), activeSessionAtom: atom(session), activeSessionIdAtom: atom('session'), hasRecoveryPhraseAtom: atom(false), recoveryPendingAtom: atom(false), profileStatusQuery: query({ ...session, recovery: false }), userStatusQuery: query(session), stakeInfoQuery: query({ balance: 10, stake: 0, trust: 0, staking: false }), stakingAtom: atom(false), sessionsQuery: query([]), logOut: noop, markRecoveryPending: noop },
+  'lib/session': { loggedInAtom: atom(true), usernameAtom: atom('Tester'), userGenesisAtom: atom(session.genesis), activeSessionAtom: atom(session), activeSessionIdAtom: atom('session'), txCountAtom: atom(0), hasRecoveryPhraseAtom: atom(false), recoveryPendingAtom: atom(false), profileStatusQuery: query({ ...session, recovery: false }), userStatusQuery: query(session), stakeInfoQuery: query({ balance: 10, stake: 0, trust: 0, staking: false }), stakingAtom: atom(false), sessionsQuery: query([]), logOut: noop, markRecoveryPending: noop },
   'lib/coreInfo': { useCoreInfo: () => core, useCoreConnected: () => true, useSynchronized: () => true, coreInfoQuery: query(core), coreInfoPausedAtom: atom(false), blocksAtom: atom(100), blockDateAtom: atom(new Date()), synchronizedAtom: atom(true) },
-  'lib/user': { accountsQuery: query([account]), tokensQuery: query([]), nameRecordsQuery: query([]), assetsQuery: query([]), namespacesQuery: query([]), balancesQuery: query([{ available: 10, stake: 0, unclaimed: 0, unconfirmed: 0 }, []]) },
+  'lib/user': { accountsQuery: query([account]), tokensQuery: query([]), nameRecordsQuery: query([]), assetsQuery: query([]), namespacesQuery: query([]), balancesQuery: query([{ available: 10, stake: 0, unclaimed: 0, unconfirmed: 0 }, []]), nxsTotalBalance: nxs => nxs ? ['available', 'stake', 'unclaimed', 'unconfirmed', 'immature'].reduce((t, k) => t + (nxs[k] || 0), 0) : undefined },
   'lib/addressBook': { addressBookAtom: atom({}), contactsAtom: atom([]), searchQueryAtom: atom(''), selectedContactNameAtom: atom(null), selectContact: noop, searchContact: noop, lookupAddress: noop },
   'lib/modules': { modulesAtom: atom([]), modulesMapAtom: atom({}), failedModulesAtom: atom([]), moduleUpdateCountAtom: atom(0) },
   'lib/market': { marketDataQuery: query({ price: 1, currency: 'USD', marketCap: 1000, change24h: 0 }), marketCapAtom: atom(1000) },
   'lib/ledger': { ledgerInfoQuery: query({}) },
   'lib/coreConfig': { coreConfigAtom: atom({}), defaultConfig: {} },
   'lib/coreOutput': { coreOutputAtom: atom([]), coreOutputPausedAtom: atom(false), togglePaused: noop },
-  'lib/transactions': { transactionsQuery: query([]), pageAtom: atom(1), addressQueryAtom: atom(''), operationAtom: atom(null), timeSpanAtom: atom(null), getDeltaSign: () => '', fetchAllTransactions: async () => [], updatePage: noop, loadTransactions: noop },
+  'lib/transactions': { transactionsQuery: query([]), recentTransactionsQuery: query([]), pageAtom: atom(1), addressQueryAtom: atom(''), operationAtom: atom(null), timeSpanAtom: atom(null), getDeltaSign: () => '', fetchAllTransactions: async () => [], updatePage: noop, loadTransactions: noop },
   'lib/ui': { modalsAtom: atom([]), openModal: noop, removeModal: noop, showNotification: noop, showBackgroundTask: noop },
   'lib/dialog': { confirm: async () => false, confirmPin: async () => null, openErrorDialog: noop, openInfoDialog: noop, openSuccessDialog: noop },
   'lib/api': { callAPI: async () => [], listAll: async () => [] },
   'lib/wallet': { navigate: noop },
   'lib/usageTracking': new Proxy({}, { get: () => noop }),
-  'lib/intl': { formatNumber: value => String(value ?? 0), formatCurrency: value => String(value ?? 0), formatDateTime: () => 'Date', formatRelativeTime: () => 'recently', getLocale: () => 'en', intlEvents: { on: noop, off: noop } },
-  'three/examples/jsm/controls/OrbitControls': { OrbitControls: class {} },
+  'lib/intl': { formatNumber: value => String(value ?? 0), formatCurrency: value => String(value ?? 0), formatDateTime: () => 'Date', formatRelativeTime: () => 'recently', withYearIfOld: options => options, getLocale: () => 'en', intlEvents: { on: noop, off: noop } },
+  'three/examples/jsm/controls/OrbitControls.js': { OrbitControls: class {} },
   'lib/modules/repo': { getModuleRepoInfo: async () => ({}), verifyModuleRepo: async () => true },
   'data/geoip': { lookup: () => null },
   'consts/paths': { walletDataDir: '/test', homeDir: '/test', defaultCoreDataDir: '/test', settingsFilePath: '/test/settings.json' },
@@ -64,8 +65,8 @@ function load(name, parent = root) {
   if (/\.json$/i.test(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
   if (cache.has(file)) return cache.get(file).exports;
   const module = { exports: {} }; cache.set(file, module);
-  const code = babel.transformSync(fs.readFileSync(file, 'utf8'), { filename: file, configFile: false, babelrc: false, presets: [['@babel/preset-env', { targets: { node: 'current' } }], ['@babel/preset-react', { runtime: 'automatic' }], '@babel/preset-typescript'], plugins: ['@emotion/babel-plugin'] }).code;
-  vm.runInNewContext(code, { module, exports: module.exports, require: n => load(n, path.dirname(file)), __: translate, __context: () => translate, console, process, Buffer, URL, URLSearchParams, setTimeout, clearTimeout, setInterval, clearInterval, APP_VERSION: '3.2.0-beta.3', BUILD_DATE: '', BACKWARD_COMPATIBLE_VERSION: '3.2.0', LOCK_TESTNET: false, AbortController }, { filename: file });
+  const code = babel.transformSync(fs.readFileSync(file, 'utf8'), { filename: file, configFile: false, babelrc: false, presets: [['@babel/preset-env', { targets: { node: 'current' }, modules: 'commonjs' }], ['@babel/preset-react', { runtime: 'automatic' }], '@babel/preset-typescript'], plugins: ['@emotion/babel-plugin'] }).code;
+  vm.runInNewContext(code, { module, exports: module.exports, require: n => load(n, path.dirname(file)), __: translate, __context: () => translate, console, process, Buffer, URL, URLSearchParams, setTimeout, clearTimeout, setInterval, clearInterval, APP_VERSION: '3.2.0-beta.3', BUILD_DATE: '', BACKWARD_COMPATIBLE_VERSION: '3.2.0', LOCK_TESTNET: false, AbortController, localStorage: { getItem: () => null, setItem: noop, removeItem: noop } }, { filename: file });
   return module.exports;
 }
 const color = load('utils/color');
@@ -81,7 +82,7 @@ for (const modern of [true, false]) for (const [component, route] of routes) {
   const current = { ...theme, modern }; store.set(mocks['lib/theme'].themeAtom, current);
   const Component = load(path.resolve(root, 'src/App', component)).default;
   const mount = ['UserPage', 'Settings', 'Terminal'].includes(component) ? `/${route.split('/')[1]}/*` : '*';
-  const html = renderToStaticMarkup(React.createElement(Provider, { store }, React.createElement(MemoryRouter, { initialEntries: [route] }, React.createElement(ThemeProvider, { theme: current }, React.createElement(Routes, null, React.createElement(Route, { path: mount, element: React.createElement(Component) }))))));
+  const html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient() }, React.createElement(Provider, { store }, React.createElement(MemoryRouter, { initialEntries: [route] }, React.createElement(ThemeProvider, { theme: current }, React.createElement(Routes, null, React.createElement(Route, { path: mount, element: React.createElement(Component) })))))));
   assert.ok(html.length, `${component} rendered empty`);
   console.log(`PASS ${modern ? 'modern' : 'classic'} ${route} (${component})`);
  } catch (error) { failures++; cache.clear(); console.error(`FAIL ${modern ? 'modern' : 'classic'} ${component}: ${error.stack}`); }

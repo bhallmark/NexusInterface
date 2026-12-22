@@ -12,7 +12,7 @@ import { hasRecoveryPhraseAtom } from 'lib/session';
 import { openModal } from 'lib/ui';
 import menuIcon from 'icons/menu.svg';
 import lockIcon from 'icons/padlock.svg';
-import recoveryIcon from 'icons/history.svg';
+import recoveryIcon from 'icons/key.svg';
 import VerticalTab from 'components/VerticalTab';
 
 __ = __context('User');

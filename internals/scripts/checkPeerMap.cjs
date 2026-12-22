@@ -6,7 +6,7 @@ const THREE = require('three');
 function load(file, mocks = {}) {
   const code = babel.transformSync(fs.readFileSync(file, 'utf8'), {
     filename: file, configFile: false, babelrc: false,
-    presets: ['@babel/preset-typescript', ['@babel/preset-env', { targets: { node: 'current' } }]],
+    presets: ['@babel/preset-typescript', ['@babel/preset-env', { targets: { node: 'current' }, modules: 'commonjs' }]],
   }).code;
   const module = { exports: {} };
   vm.runInNewContext(code, { module, exports: module.exports,
@@ -42,15 +42,36 @@ const globe = new Point(40, -100, { peerConnections: 1 });
 assert(Math.abs(globe.pillar.position.length() - 125) < 0.001);
 const source = fs.readFileSync('src/App/Overview/Globe.js', 'utf8');
 const ast = babel.parseSync(source, { configFile:false, babelrc:false, presets:['@babel/preset-react'] });
-const ipFunction = ast.program.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === 'peerIP');
-const ipSandbox = { isIP: require('net').isIP };
-vm.runInNewContext(source.slice(ipFunction.start, ipFunction.end) + '; this.parse = peerIP;', ipSandbox);
+// Execute the actual globe shader hook against the installed Three.js shader.
+// Its map sampler must use the same UV varying as the built-in map chunk.
+let globeShaderHook;
+babel.traverse(ast, {
+  AssignmentExpression(path) {
+    const { left, right } = path.node;
+    if (left.object?.name === 'newWorld' && left.property?.name === 'onBeforeCompile') {
+      globeShaderHook = vm.runInNewContext(`(${source.slice(right.start, right.end)})`, { THREE });
+    }
+  },
+});
+assert.equal(typeof globeShaderHook, 'function');
+const globeShader = { fragmentShader: THREE.ShaderLib.phong.fragmentShader, uniforms: {} };
+globeShaderHook(globeShader);
+assert.equal(globeShader.uniforms.nexusLandColor.value.getHexString(), '00b7fa');
+const mapUV = THREE.ShaderChunk.map_fragment.match(/texture2D\(\s*map,\s*(\w+)\s*\)/)[1];
+assert.match(globeShader.fragmentShader, new RegExp(`texture2D\\(map, ${mapUV}\\)`));
+assert.doesNotMatch(globeShader.fragmentShader, /texture2D\(map, vUv\)/);
+assert.match(THREE.ShaderChunk.uv_pars_fragment, new RegExp(`varying vec2 ${mapUV};`));
+console.log('PASS: modern globe geography uses the installed Phong map UV varying.');
+const ipCode = babel.transformSync(fs.readFileSync('src/shared/utils/peerIP.ts', 'utf8'), { filename: 'peerIP.ts', configFile: false, babelrc: false, presets: ['@babel/preset-typescript', ['@babel/preset-env', { targets: { node: 'current' }, modules: 'commonjs' }]] }).code;
+const ipModule = { exports: {} };
+vm.runInNewContext(ipCode, { module: ipModule, exports: ipModule.exports, require });
+const ipSandbox = { parse: ipModule.exports.default };
 assert.equal(ipSandbox.parse('1.2.3.4:9888'), '1.2.3.4');
 assert.equal(ipSandbox.parse('[2001:db8::1]:9888'), '2001:db8::1');
 assert.equal(ipSandbox.parse('2001:db8::1'), '2001:db8::1');
 const cls = ast.program.body.find(n => n.type === 'ExportDefaultDeclaration').declaration;
 const methods = cls.body.body.filter(n => ['resizeGlobe', 'addPeerPulse', 'animatePeerPulses', 'registerPeers', 'componentDidUpdate'].includes(n.key?.name)).map(n => source.slice(n.start,n.end)).join('\n');
-const sandbox = { Color: require('color'), THREE, Point, mapX, peerIP: ipSandbox.parse, geoip: { get: address => ({location: {latitude: 40, longitude: address === '1.2.3.4' ? -100 : 20}}) }, performance: { now: () => 0 } };
+const sandbox = { Color: require('color').default, THREE, Point, mapX, peerIP: ipSandbox.parse, geoip: { get: address => ({location: {latitude: 40, longitude: address === '1.2.3.4' ? -100 : 20}}) }, performance: { now: () => 0 } };
 vm.runInNewContext(`class View { ${methods} } this.View = View`, sandbox);
 const view = new sandbox.View();
 Object.assign(view, { props:{ modern:true, mapLayout:true, pillarColor:'#25ff00' }, camera:new THREE.PerspectiveCamera(45, 1, .1, 10000), renderer:{setSize(){}}, controls:{target:new THREE.Vector3()}, globe:new THREE.Group(), peerPulses:[], threeRootElement:{clientWidth:1000,clientHeight:500} });
