@@ -16,6 +16,7 @@ import Select, { SelectOption } from 'components/Select';
 import NexusAddress from 'components/NexusAddress';
 import { updateSettings, settingsAtom } from 'lib/settings';
 import { showNotification } from 'lib/ui';
+import { openErrorDialog } from 'lib/dialog';
 import { loadCustomTheme } from 'lib/theme';
 import { accountsQuery } from 'lib/user';
 import { walletDataDir } from 'consts/paths';
@@ -42,13 +43,42 @@ const StyleSettings = styled.div(({ theme }) => theme.modern ? {
   '.theme-files button': { height: 34, padding: '0 12px', fontSize: 12, borderRadius: 8 },
 } : {});
 
-const overviewDisplays = [
-  { value: 'standard', display: 'Standard' },
-  { value: 'miner', display: 'Miner' },
-  // { value: 'minimalist', display: 'Minimalist' },
-  // { value: 'balHidden', display: 'Hidden Balance' },
-  { value: 'none', display: 'None' },
+//one choice for what the Overview shows, only what the current theme can draw
+type OverviewChoice = 'map' | 'globe' | 'miner' | 'dashboard' | 'none';
+
+const overviewChoices = (modern: boolean) => [
+  ...(modern
+    ? [
+        { value: 'map', display: __('Peer map with wallet summary') },
+        { value: 'globe', display: __('3D globe') },
+      ]
+    : [
+        { value: 'globe', display: __('Globe with network stats') },
+        { value: 'miner', display: __('Globe with mining stats') },
+      ]),
+  { value: 'dashboard', display: __('Cards') },
+  { value: 'none', display: __('Empty') },
 ];
+
+export function overviewChoice(
+  settings: { overviewDisplay: OverviewDisplay; modernOverviewLayout?: 'map' | 'globe' },
+  modern: boolean
+): OverviewChoice {
+  const display = settings.overviewDisplay;
+  if (display === 'dashboard' || display === 'none') return display;
+  if (!modern) return display === 'miner' ? 'miner' : 'globe';
+  return display === 'miner' || settings.modernOverviewLayout === 'globe' ? 'globe' : 'map';
+}
+
+//the classic globe leaves the modern layout choice as it was
+const setOverviewChoice = (choice: OverviewChoice, modern: boolean) =>
+  updateSettings(
+    choice === 'map' || (choice === 'globe' && modern)
+      ? { overviewDisplay: 'standard', modernOverviewLayout: choice }
+      : choice === 'globe'
+      ? { overviewDisplay: 'standard' }
+      : { overviewDisplay: choice }
+  );
 
 const addressStyleOptions = [
   { value: 'segmented', display: 'Segmented' },
@@ -63,8 +93,6 @@ const getTritiumDefaultAddress = memoize((accounts?: Account[]) => {
 
 const setRenderGlobe = (renderGlobe: boolean) =>
   updateSettings({ renderGlobe });
-const setOverviewDisplay = (overviewDisplay: OverviewDisplay) =>
-  updateSettings({ overviewDisplay });
 const setAddressStyle = (addressStyle: AddressStyle) =>
   updateSettings({ addressStyle });
 
@@ -75,13 +103,20 @@ async function openPickThemeFileDialog() {
     filters: [{ name: 'Theme JSON', extensions: ['json'] }],
   });
   if (files?.[0]) {
-    loadCustomTheme(files[0]);
+    try {
+      await loadCustomTheme(files[0]);
+    } catch (err: any) {
+      openErrorDialog({
+        message: __('Error loading theme file'),
+        note: err?.message,
+      });
+    }
   }
 }
 
 async function exportThemeFileDialog() {
   const path = await ipcRenderer.invoke('show-save-dialog', {
-    title: 'Save Theme File',
+    title: __('Save Theme File'),
     properties: ['saveFile'],
     filters: [{ name: 'Theme JSON', extensions: ['json'] }],
   });
@@ -90,6 +125,7 @@ async function exportThemeFileDialog() {
     if (err) {
       console.error(err);
       showNotification(err?.message, 'error');
+      return;
     }
     showNotification(__('Theme exported'), 'success');
   });
@@ -101,29 +137,31 @@ export default function SettingsStyle() {
   const settings = useAtomValue(settingsAtom);
   const accounts = accountsQuery.use();
   const defaultAddress = getTritiumDefaultAddress(accounts);
+  const choice = overviewChoice(settings, !!modern);
 
   return (
     <StyleSettings>
       <Group title={__('Overview and addresses')}>
-      {modern && <SettingsField className="app-setting select-setting"
-        label={__('Overview layout')}
-        subLabel={__('3D Globe preserves the original overview with metrics. Dashboard shows the peer map, wallet summary, and recent activity.')}
+      <SettingsField className="app-setting select-setting"
+        label={__('Overview')}
+        subLabel={modern
+          ? __('Peer map with wallet summary shows your balance, sync and peers around a world map. 3D globe shows the rotating peer globe. Cards shows balance, staking, network and recent transactions.')
+          : __('Globe with network or mining stats shows the stats around the peer globe. Cards shows balance, staking, network and recent transactions.')}
       >
-        <Select className="preference-select" skin="filled-inverted"
-          value={settings.modernOverviewLayout || 'map'}
-          onChange={(modernOverviewLayout) => updateSettings({ modernOverviewLayout })}
-          options={[
-            { value: 'map', display: __('Dashboard') },
-            { value: 'globe', display: __('3D Globe') },
-          ]}
+        <Select className="preference-select" skin={modern ? 'filled-inverted' : 'underline'}
+          value={choice}
+          onChange={(value: OverviewChoice) => setOverviewChoice(value, !!modern)}
+          options={overviewChoices(!!modern)}
+          style={modern ? undefined : { maxWidth: 260 }}
         />
-      </SettingsField>}
-      <SettingsField className="app-setting"
+      </SettingsField>
+
+      {(choice === 'map' || choice === 'globe' || choice === 'miner') && <SettingsField className="app-setting"
         connectLabel
-        label={modern ? __('Render peer visualization') : __('Render globe')}
+        label={choice === 'map' ? __('Show the peer map') : __('Show the globe')}
         subLabel={
           <div>
-            {modern ? __('Render the selected 3D layout on the Overview page.') : __('Render the globe on the Overview page.')}
+            {__('Turn it off on slow computers; the rest of the Overview stays.')}
             {!webGLAvailable && (
               <div className="error">
                 {__('Your computer does not support OPENGL 2.0')}
@@ -139,16 +177,7 @@ export default function SettingsStyle() {
             setRenderGlobe(e.target.checked);
           }}
         />
-      </SettingsField>
-
-      <SettingsField className="app-setting select-setting" label={__('Overview Display')}>
-        <Select className="preference-select" skin={modern ? 'filled-inverted' : 'underline'}
-          value={settings.overviewDisplay}
-          onChange={setOverviewDisplay}
-          options={overviewDisplays}
-          style={modern ? undefined : { maxWidth: 260 }}
-        />
-      </SettingsField>
+      </SettingsField>}
 
       <SettingsField className="app-setting"
         connectLabel

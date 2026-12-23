@@ -140,7 +140,7 @@ export default function SelectLanguage() {
         </LanguageGrid>
         <Footer>
           <p>You can change your language anytime in Settings.</p>
-          <ContinueButton skin="filled-primary" onClick={proceed}>Continue <span aria-hidden="true" style={{ marginLeft: 16 }}>→</span></ContinueButton>
+          <ContinueButton skin="filled-primary" onClick={proceed}>Continue <span aria-hidden="true" style={{ marginLeft: 16 }}>&rsaquo;</span></ContinueButton>
         </Footer>
       </Panel>
     </Screen>

@@ -10,6 +10,7 @@ const mocks = {
   jotai: { useAtomValue: selector => selector() },
   'lib/settings': { settingsAtom: () => state.settings },
   'lib/modules': { modulesAtom: () => state.modules, moduleUpdateCountAtom: () => 0 },
+  'lib/claimable': { claimCountAtom: () => 0, contractsModuleAtom: () => null },
   'components/Icon': () => null,
   'components/ModuleIcon': () => null,
   'components/HorizontalLine': () => null,

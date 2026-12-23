@@ -2,16 +2,25 @@ import { ipcRenderer } from 'electron';
 import log from 'electron-log';
 
 import { store } from 'lib/store';
-import { loadNexusConf, coreConfigAtom } from 'lib/coreConfig';
+import {
+  loadNexusConf,
+  coreConfigAtom,
+  ensureFreeApiPorts,
+  CoreConfig,
+} from 'lib/coreConfig';
 import { coreInfoPausedAtom } from 'lib/coreInfo';
 import { callAPI } from 'lib/api';
 import { updateSettings, settingsAtom } from 'lib/settings';
 import sleep from 'utils/sleep';
+import splitArgs from 'utils/splitArgs';
 import { minimumCoreAPIPolicy, preRelease } from 'consts/misc';
 import { defaultCoreDataDir } from 'consts/paths';
 import fs from 'fs';
 import { rm as deleteDirectory } from 'fs/promises';
 import * as path from 'path';
+
+const killWaitSeconds = 30;
+const stopAnswerSeconds = 15;
 
 /**
  * Start Nexus Core
@@ -30,7 +39,7 @@ export const startCore = async () => {
   }
 
   // Load config
-  const conf = await loadNexusConf();
+  let conf: CoreConfig = await loadNexusConf();
   store.set(coreConfigAtom, conf);
 
   // Check if core's already running
@@ -40,6 +49,10 @@ export const startCore = async () => {
     );
     return;
   }
+
+  // Move the API to free ports if another program holds them
+  conf = await ensureFreeApiPorts(conf);
+  store.set(coreConfigAtom, conf);
   // if (settings.clearPeers) {
   //   if (fs.existsSync(path.join(conf.dataDir, 'addr.bak'))) {
   //     await deleteDirectory(path.join(conf.dataDir, 'addr.bak'));
@@ -115,7 +128,8 @@ export const startCore = async () => {
   if (settings.liteMode == true) params.push('-client=1');
   if (settings.multiUser == true) params.push('-multiusername=1');
   if (settings.allowAdvancedCoreOptions) {
-    if (settings.advancedCoreParams) params.push(settings.advancedCoreParams);
+    if (settings.advancedCoreParams)
+      params.push(...splitArgs(settings.advancedCoreParams));
   }
 
   if (
@@ -144,8 +158,17 @@ export const startCore = async () => {
 export const stopCore = async (forRestart?: boolean) => {
   log.info('Core Manager: Stop function called');
   const { manualDaemon } = store.get(settingsAtom);
+  //a remote core belongs to someone else, the wallet never shuts it down
+  if (manualDaemon) {
+    log.info('Core Manager: Remote Core mode, skipping stopping core');
+    return;
+  }
   try {
-    await callAPI('system/stop');
+    //a hung core never answers the stop, go on to the kill after a short wait
+    await Promise.race([
+      callAPI('system/stop').catch(() => {}),
+      sleep(stopAnswerSeconds * 1000),
+    ]);
 
     // Wait for core to gracefully stop for 10 seconds
     let coreStillRunning;
@@ -164,6 +187,17 @@ export const stopCore = async (forRestart?: boolean) => {
 
     if (coreStillRunning) {
       await ipcRenderer.invoke('kill-core-process');
+      //a hung core can take a while to exit, starting before that skips the start
+      for (let i = 0; i < killWaitSeconds; i++) {
+        await sleep(1000);
+        if (!(await ipcRenderer.invoke('check-core-running'))) {
+          log.info(`Core Manager: Core exited ${i + 1} seconds after kill`);
+          break;
+        }
+        if (i === killWaitSeconds - 1) {
+          log.warn('Core Manager: Core still running after kill');
+        }
+      }
     }
   } catch (err) {}
 
@@ -175,8 +209,48 @@ export const stopCore = async (forRestart?: boolean) => {
 /**
  * Restart Nexus Core
  */
-export const restartCore = async () => {
-  await stopCore(true);
-  await startCore();
-  store.set(coreInfoPausedAtom, false);
+//a second click or an automatic restart during one joins it instead of stopping the core it just started
+let restarting: Promise<void> | null = null;
+export const isCoreRestarting = () => !!restarting;
+//settings the core is started with, a change during a restart (staking on or off) needs one more
+const coreStartKeys = [
+  'coreDataDir',
+  'verboseLevel',
+  'testnetIteration',
+  'privateTestnet',
+  'safeMode',
+  'avatarMode',
+  'enableMining',
+  'ipMineWhitelist',
+  'enableStaking',
+  'pooledStaking',
+  'liteMode',
+  'multiUser',
+  'allowAdvancedCoreOptions',
+  'advancedCoreParams',
+  'embeddedCoreUseNonSSL',
+  'embeddedCoreApiPort',
+  'embeddedCoreApiPortSSL',
+] as const;
+const coreStartSettings = () => {
+  const settings = store.get(settingsAtom);
+  return JSON.stringify(coreStartKeys.map((key) => settings[key]));
+};
+export const restartCore = () => {
+  if (!restarting) {
+    restarting = (async () => {
+      try {
+        let startedWith: string;
+        do {
+          await stopCore(true);
+          startedWith = coreStartSettings();
+          await startCore();
+        } while (coreStartSettings() !== startedWith);
+        store.set(coreInfoPausedAtom, false);
+      } finally {
+        restarting = null;
+      }
+    })();
+  }
+  return restarting;
 };

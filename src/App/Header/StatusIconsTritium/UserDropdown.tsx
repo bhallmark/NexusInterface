@@ -28,6 +28,8 @@ import {
 import SwitchUserModal from './SwitchUserModal';
 
 import themeStyles from 'utils/themeStyles';
+import { openErrorDialog } from 'lib/dialog';
+import { settingsAtom } from 'lib/settings';
 
 __ = __context('Header.UserDropdown');
 
@@ -83,6 +85,7 @@ function LoggedInDropdown({ closeDropdown }: LoggedInDropdownProps) {
   const username = useAtomValue(usernameAtom);
   const hasRecoveryPhrase = useAtomValue(hasRecoveryPhraseAtom);
   const multiUser = useAtomValue(multiUserAtom);
+  const manualDaemon = useAtomValue(settingsAtom).manualDaemon;
   const [loggingOut, setLoggingOut] = useState(false);
 
   return (
@@ -142,15 +145,22 @@ function LoggedInDropdown({ closeDropdown }: LoggedInDropdownProps) {
           setLoggingOut(true);
           try {
             await logOut();
+          } catch (err: any) {
+            closeDropdown();
+            openErrorDialog({
+              message: __('Error logging out'),
+              note: err?.message || String(err),
+            });
+            return;
           } finally {
             setLoggingOut(false);
           }
           closeDropdown();
-          showNotification('Logged out');
+          showNotification(__('Logged out'));
         }}
       >
         <Icon icon={logoutIcon} aria-hidden="true" style={{ fill: 'none' }} />
-        {multiUser ? __('Log out of all users') : __('Log out')}
+        {multiUser && !manualDaemon ? __('Log out of all users') : __('Log out')}
       </MenuItem>
     </>
   );

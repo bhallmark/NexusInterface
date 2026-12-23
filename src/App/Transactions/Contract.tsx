@@ -117,11 +117,13 @@ const accountLabel = ({
     }
 
     if (local) {
-      const prefix = mine ? '' : <span className="dim">(?):</span>;
+      if (mine || !address) return <span>{name}</span>;
       return (
         <span>
-          {prefix}
-          {name}
+          {name}{' '}
+          <span className="dim">
+            ({address.slice(0, 6)}...{address.slice(-4)})
+          </span>
         </span>
       );
     }
@@ -375,7 +377,7 @@ const contractContent = (contract: any) => {
 
 export function compactContractContent(contract) {
   if (['CREDIT', 'DEBIT', 'LEGACY'].includes(contract.OP)) {
-    return <>{contract.OP === 'CREDIT' ? creditFrom(contract) : <Register {...contract.from} />} {'\u2192'} <Register {...contract.to} /></>;
+    return <>{contract.OP === 'CREDIT' ? creditFrom(contract) : <Register {...contract.from} />} {'\u203a'} <Register {...contract.to} /></>;
   }
   if (contract.OP === 'CREATE') {
     return <Register name={contract.name} address={contract.address} />;

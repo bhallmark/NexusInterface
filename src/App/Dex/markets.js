@@ -54,7 +54,7 @@ export async function loadVolume(api, token, active = () => true) {
   let volume = 0;
   const limit = 100;
   for (let offset = 0; active(); offset += limit) {
-    const result = await api('market/list/executed', { market: `0/${token}`, limit, offset, sort: 'timestamp', order: 'asc' });
+    const result = await api('market/list/executed', { market: `NXS/${token}`, limit, offset, sort: 'timestamp', order: 'asc' });
     const rows = readOrders(result);
     for (const row of rows) {
       if (!matchesPair(row, token)) continue;

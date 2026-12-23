@@ -1,10 +1,10 @@
 import { default as UT } from 'lib/usageTracking';
 import { useCoreInfo } from 'lib/coreInfo';
-import { themeAtom } from 'lib/theme';
 import { settingsAtom } from 'lib/settings';
 // External
 import { useEffect, useRef } from 'react';
 import { useAtomValue } from 'jotai';
+import { useTheme } from '@emotion/react';
 import styled from '@emotion/styled';
 
 // Internal
@@ -19,8 +19,12 @@ import { NXSBalanceStat } from './BalanceStats';
 import { StatWrapper } from './Stat';
 import { fade } from 'utils/color';
 import themeStyles from 'utils/themeStyles';
-import { useTheme } from '@emotion/react';
 import SyncStatus from '../Header/StatusIconsTritium/SyncStatus';
+import { Settings } from 'lib/settings';
+import Dashboard from './Dashboard';
+import PendingPanel from './PendingPanel';
+import ModuleNotices from './ModuleNotices';
+import ClaimableNotice from './ClaimableNotice';
 
 __ = __context('Overview');
 
@@ -175,8 +179,10 @@ function useUpdateGlobe({
 export default function Overview() {
   const { modern } = useTheme();
   const settings = useAtomValue(settingsAtom);
-  const mapLayout = modern && (settings.modernOverviewLayout || 'map') === 'map';
-  const theme = useAtomValue(themeAtom);
+  //mining stats exist only around the classic globe, the modern look shows its globe instead
+  const mapLayout = modern && settings.overviewDisplay !== 'miner' && (settings.modernOverviewLayout || 'map') === 'map';
+  //the active theme, so the testnet colours reach the globe too
+  const theme = useTheme();
   const coreInfo = useCoreInfo();
   const connections = coreInfo?.connections;
   const blocks = coreInfo?.blocks;
@@ -193,7 +199,18 @@ export default function Overview() {
   });
 
   if (settings.overviewDisplay === 'none') {
-    return <OverviewPage>{modern && <GridTracers />}</OverviewPage>;
+    return (
+      <OverviewPage>
+        {modern && <GridTracers />}
+        <ClaimableNotice />
+        <PendingPanel floating />
+        <ModuleNotices floating />
+      </OverviewPage>
+    );
+  }
+
+  if (settings.overviewDisplay === 'dashboard') {
+    return <Dashboard />;
   }
 
   return (
@@ -234,6 +251,9 @@ export default function Overview() {
       </Stats>}
       {!mapLayout && !!showingGlobe && <GlobeCaption>{__('Global peer network')}</GlobeCaption>}
       {!mapLayout && <InterfaceVersion>{__('Interface version')}: {APP_VERSION}</InterfaceVersion>}
+      <ClaimableNotice />
+      {!mapLayout && <PendingPanel floating />}
+      <ModuleNotices floating />
     </OverviewPage>) : (<OverviewPage>
       {!!showingGlobe && (
         <Globe
@@ -250,6 +270,9 @@ export default function Overview() {
       )}
 
       <Stats showingGlobe={showingGlobe} />
+      <ClaimableNotice />
+      <PendingPanel floating />
+      <ModuleNotices floating />
     </OverviewPage>)
   );
 }

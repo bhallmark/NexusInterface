@@ -17,6 +17,7 @@ import ThemeController from 'components/ThemeController';
 import { showDefaultMenu } from 'lib/contextMenu';
 import { NavigateExporter } from 'lib/wallet';
 import { themeAtom } from 'lib/theme';
+import { useTestnetIndicator, testnetColor } from 'lib/testnetIndicator';
 
 import Overlays from './Overlays';
 import Overview from './Overview';
@@ -35,6 +36,7 @@ import Modules from './Modules';
 import Dex from './Dex';
 import AppBackground from './AppBackground';
 import themeStyles from 'utils/themeStyles';
+import RegistrationScreen from './RegistrationScreen';
 
 const AppLayout = styled.div(themeStyles([{
   position: 'fixed',
@@ -87,8 +89,19 @@ const Main = styled.main(themeStyles([{
 
 export default function App() {
   const [navigationExpanded, setNavigationExpanded] = useState(false);
-  const theme = useAtomValue(themeAtom);
-  const autoHideNavigation = !!useAtomValue(settingsAtom).autoHideNavigation && theme.modern;
+  const baseTheme = useAtomValue(themeAtom);
+  const autoHideNavigation = !!useAtomValue(settingsAtom).autoHideNavigation && baseTheme.modern;
+  const indicator = useTestnetIndicator();
+  //orange accent so a testnet wallet cannot be mistaken for mainnet
+  const theme = indicator.show('color')
+    ? {
+        ...baseTheme,
+        primary: testnetColor,
+        globeColor: '#c96a14',
+        globePillarColor: '#ffd27a',
+        globeArchColor: '#ffd27a',
+      }
+    : baseTheme;
   return (
     <HashRouter>
       <NavigateExporter />
@@ -123,6 +136,7 @@ export default function App() {
               </Main>
               <Navigation expanded={navigationExpanded} autoHide={autoHideNavigation} onToggle={() => setNavigationExpanded((value) => !value)} />
             </AppLayout>
+            <RegistrationScreen />
           </Overlays>
         </div>
       </ThemeController>

@@ -9,7 +9,7 @@ import Spinner from 'components/Spinner';
 import Button from 'components/Button';
 import RegistryIcon from '../RegistryIcon';
 import { fade } from 'utils/color';
-import { formSubmit } from 'lib/form';
+import { formSubmit, required } from 'lib/form';
 import { confirmPin, openSuccessDialog } from 'lib/dialog';
 import { nameRecordsQuery } from 'lib/user';
 import { usernameAtom } from 'lib/session';
@@ -120,6 +120,7 @@ export default function ChangeRegisterAddressModal({
                   spellCheck={false}
                   name="registerAddress"
                   placeholder={__('Register address that this name points to')}
+                  validate={required()}
                 />
               </FormField>
 

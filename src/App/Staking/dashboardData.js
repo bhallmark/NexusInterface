@@ -3,7 +3,7 @@ export const finite = (value) => typeof value === 'number' && Number.isFinite(va
 export function stakingStatus(info, system, settings, status) {
   if (!system) return 'offline';
   if (typeof info?.staking !== 'boolean') return 'unavailable';
-  if (settings.liteMode || settings.multiUser || !settings.enableStaking) return 'off';
+  if (!settings.manualDaemon && (settings.liteMode || settings.multiUser || !settings.enableStaking)) return 'off';
   if (system.syncing) return 'syncing';
   if (status?.unlocked?.staking === false) return 'locked';
   if (info.onhold) return 'hold';

@@ -53,7 +53,7 @@ function censorSecuredFields(
 
   securedFields.forEach((field) => {
     const regexStr = consoleCliSyntax
-      ? `( ${field}=)([^ ]*)( |$)`
+      ? `( ${field}=)("[^"]*"?|'[^']*'?|[^ ]*)( |$)`
       : `([?&]${field}=)([^&]*)(&|$)`;
     cmd = cmd.replace(
       new RegExp(regexStr, 'g'),
@@ -215,11 +215,11 @@ export default function NexusApiConsole() {
       }
     } catch (err: any) {
       console.error(err);
-      if (err.message !== undefined) {
+      if (err?.message !== undefined) {
         printCommandError(tab + `Error: ${err.message}(errorcode ${err.code})`);
       } else {
         try {
-          printCommandError(tab + err.err.message);
+          printCommandError(tab + (err?.err?.message ?? String(err)));
         } catch (e) {
           printCommandError(tab + err);
         }
@@ -227,12 +227,12 @@ export default function NexusApiConsole() {
       return;
     }
 
-    if (typeof result === 'object') {
+    if (result !== null && typeof result === 'object') {
       const output: string[] = [];
       const traverseOutput = (obj: object, depth: number) => {
         const tabs = tab.repeat(depth);
         Object.entries(obj).forEach(([key, value]) => {
-          if (typeof value === 'object') {
+          if (value !== null && typeof value === 'object') {
             output.push(`${tabs}${key}:`);
             traverseOutput(value, depth + 1);
           } else {
@@ -251,8 +251,10 @@ export default function NexusApiConsole() {
             (text) => tab + (text.startsWith(' ') ? text : '> ' + text + '\n')
           )
       );
-    } else {
+    } else if (result?.data !== undefined) {
       printCommandOutput(tab + result.data);
+    } else {
+      printCommandOutput(tab + String(result));
     }
   };
 

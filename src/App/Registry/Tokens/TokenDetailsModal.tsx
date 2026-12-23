@@ -7,6 +7,7 @@ import DexListingToggle from './DexListingToggle';
 
 import ControlledModal from 'components/ControlledModal';
 import InfoField from 'components/InfoField';
+import ExplorerLink from 'components/ExplorerLink';
 import QRButton from 'components/QRButton';
 import NewAccountModal from 'components/NewAccountModal';
 import Button from 'components/Button';
@@ -36,16 +37,19 @@ const CloseButton = styled(Button)({
 export default function TokenDetailsModal({ token: tokenProp, tokenAddress }) {
   const { modern } = useTheme();
   const [tokenState, setTokenState] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!tokenProp) {
       callAPI('finance/get/token', {
         address: tokenAddress,
-      }).then(setTokenState);
+      })
+        .then(setTokenState)
+        .catch((e: any) => setError(e?.message || String(e)));
     }
   }, []);
   const token = tokenProp || tokenState;
 
-  if (modern) return <ModernTokenDetails token={token} />;
+  if (modern) return <ModernTokenDetails token={token} error={error} />;
 
   return (
     <ControlledModal>
@@ -53,9 +57,15 @@ export default function TokenDetailsModal({ token: tokenProp, tokenAddress }) {
         <>
           <RegistryModalHeader section="Tokens">{__('Token Details')}</RegistryModalHeader>
           <ControlledModal.Body>
-            {!token && (
+            {!token && !error && (
               <div className="text-center">
                 <Spinner size={24} />
+              </div>
+            )}
+
+            {!token && error && (
+              <div className="text-center" style={{ padding: '1em' }}>
+                {__('Could not load this token')}: {error}
               </div>
             )}
 
@@ -71,6 +81,7 @@ export default function TokenDetailsModal({ token: tokenProp, tokenAddress }) {
                     {token.address || '0'}
                   </span>
                   <QRButton className="ml0_4" address={token.address} />
+                  <ExplorerLink id={token.address} className="ml1" />
                 </InfoField>
                 <InfoField ratio={[1, 2]} label={__('Created at')}>
                   {formatDateTime(token.created * 1000, timeFormatOptions)}

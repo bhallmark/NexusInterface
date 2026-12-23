@@ -1,5 +1,5 @@
 // External
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import styled from '@emotion/styled';
 import { useTheme } from '@emotion/react';
@@ -10,13 +10,15 @@ import Form from 'components/Form';
 import { showNotification } from 'lib/ui';
 import { confirm } from 'lib/dialog';
 import { stopCore, startCore, restartCore } from 'lib/core';
-import { coreInfoQuery } from 'lib/coreInfo';
+import { coreInfoQuery, coreInfoPausedAtom } from 'lib/coreInfo';
+import { store } from 'lib/store';
 import {
   updateSettings,
   settingsAtom,
   Settings,
   SettingKeys,
 } from 'lib/settings';
+import { defaultSettings } from 'lib/settings/defaultSettings';
 import { formSubmit } from 'lib/form';
 import Button from 'components/Button';
 import Switch from 'components/Switch';
@@ -117,10 +119,19 @@ const formKeys = [
   'manualDaemonApiPortSSL',
   'manualDaemonApiUser',
   'manualDaemonApiPassword',
+  'manualDaemonLogOutOnClose',
   'embeddedCoreUseNonSSL',
   'embeddedCoreApiPort',
   'embeddedCoreApiPortSSL',
 ] as const;
+
+const requiredKeys: string[] = [
+  'coreDataDir',
+  'verboseLevel',
+  'manualDaemonIP',
+  'manualDaemonApiPort',
+  'manualDaemonApiPortSSL',
+];
 
 const getInitialValues = (() => {
   let lastOutput: Partial<Settings> | undefined = undefined;
@@ -147,40 +158,6 @@ const getInitialValues = (() => {
   };
 })();
 
-/**
- * Confirms turning off Remote Core
- */
-async function turnOffRemoteCore(restartForm: () => void) {
-  const confirmed = await confirm({
-    question: __('Exit remote Core mode?'),
-    note: __('(This will restart your Core)'),
-  });
-  if (confirmed) {
-    restartForm();
-    await startCore();
-    updateSettings({ manualDaemon: false });
-    coreInfoQuery.refetch();
-  }
-}
-
-/**
- * Confirms turning on Remote Core
- */
-async function turnOnRemoteCore(restartForm: () => void) {
-  const confirmed = await confirm({
-    question: __('Enter remote Core mode?'),
-    note: __(
-      '(Remote core will continue to run, but internal core will restart)'
-    ),
-  });
-  if (confirmed) {
-    restartForm();
-    await stopCore();
-    updateSettings({ manualDaemon: true });
-    coreInfoQuery.refetch();
-  }
-}
-
 export default function SettingsCore() {
   const { modern } = useTheme();
   useSettingsTab('Core');
@@ -190,6 +167,55 @@ export default function SettingsCore() {
   const [restartCoreOnSave, setRestartCoreOnSave] = useState(true);
   const handleRestartSwitch = () => {
     setRestartCoreOnSave(!restartCoreOnSave);
+  };
+
+  const [switchingCore, setSwitchingCore] = useState(false);
+  const switchingRef = useRef(false);
+
+  const switchToEmbedded = async (restartForm: () => void) => {
+    if (switchingRef.current) return;
+    switchingRef.current = true;
+    setSwitchingCore(true);
+    try {
+      const confirmed = await confirm({
+        question: __('Exit remote Core mode?'),
+        note: __('(This will restart your Core)'),
+      });
+      if (!confirmed) return;
+      restartForm();
+      //startCore skips while manualDaemon is still on
+      updateSettings({ manualDaemon: false });
+      await startCore();
+      coreInfoQuery.refetch();
+    } finally {
+      switchingRef.current = false;
+      setSwitchingCore(false);
+    }
+  };
+
+  const switchToRemote = async (restartForm: () => void) => {
+    if (switchingRef.current) return;
+    switchingRef.current = true;
+    setSwitchingCore(true);
+    try {
+      const confirmed = await confirm({
+        question: __('Enter remote Core mode?'),
+        note: __(
+          '(Remote core will continue to run, but internal core will restart)'
+        ),
+      });
+      if (!confirmed) return;
+      restartForm();
+      //forRestart keeps the core info polling on for the remote core
+      await stopCore(true);
+      updateSettings({ manualDaemon: true });
+      //a stop from the menu earlier paused the core info, the remote core must be polled
+      store.set(coreInfoPausedAtom, false);
+      coreInfoQuery.refetch();
+    } finally {
+      switchingRef.current = false;
+      setSwitchingCore(false);
+    }
   };
 
   return (
@@ -202,7 +228,17 @@ export default function SettingsCore() {
         onSubmit={formSubmit({
           submit: (updatedSettings) => {
             Object.keys(updatedSettings).forEach((key) => {
-              const value = updatedSettings[key as SettingKeys];
+              let value: any = updatedSettings[key as SettingKeys];
+              //a cleared field goes back to its default, the core cannot start with an empty one
+              if (
+                requiredKeys.includes(key) &&
+                (value === undefined || value === null || String(value).trim() === '')
+              ) {
+                value = defaultSettings[key as SettingKeys];
+              }
+              if (key === 'manualDaemonIP' && typeof value === 'string') {
+                value = value.trim().replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '');
+              }
               if (value !== settings[key as SettingKeys]) {
                 updateSettings({ [key]: value });
               }
@@ -225,9 +261,10 @@ export default function SettingsCore() {
                 aria-pressed={!manualDaemon}
                 skin={manualDaemon ? 'default' : 'filled-primary'}
                 active={!manualDaemon}
+                disabled={switchingCore}
                 onClick={
                   manualDaemon
-                    ? () => turnOffRemoteCore(form.restart)
+                    ? () => switchToEmbedded(form.restart)
                     : undefined
                 }
               >
@@ -237,10 +274,9 @@ export default function SettingsCore() {
                 aria-pressed={!!manualDaemon}
                 skin={manualDaemon ? 'filled-primary' : 'default'}
                 active={manualDaemon}
+                disabled={switchingCore}
                 onClick={
-                  manualDaemon
-                    ? undefined
-                    : () => turnOnRemoteCore(form.restart)
+                  manualDaemon ? undefined : () => switchToRemote(form.restart)
                 }
               >
                 {__('Remote Core')}

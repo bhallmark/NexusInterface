@@ -12,11 +12,12 @@ import { showDesktopNotif } from 'utils/misc';
 import { formatNumber } from 'lib/intl';
 import { showNotification } from 'lib/ui';
 import { openErrorDialog } from 'lib/dialog';
+import { txNotesAtom } from 'lib/txNotes';
 import TokenName from 'components/TokenName';
 
 const isConfirmed = (tx: Transaction) => !!tx.confirmations;
 
-const txCountPerPage = 10;
+export const txCountPerPage = 10;
 
 interface BalanceChange {
   ticker?: string;
@@ -26,7 +27,7 @@ interface BalanceChange {
 
 type TimeSpan = 'week' | 'month' | 'year';
 
-const getBalanceChanges = (tx: Transaction) =>
+export const getBalanceChanges = (tx: Transaction) =>
   tx.contracts
     ? tx.contracts.reduce((changes, contract) => {
         const sign = getDeltaSign(contract);
@@ -66,6 +67,18 @@ const getThresholdDate = (timeSpan: TimeSpan) => {
   }
 };
 
+const maxNoteMatches = 20;
+
+function txidsWithNote(text: string) {
+  const genesis = store.get(userGenesisAtom);
+  const own = (genesis && store.get(txNotesAtom)[genesis]) || {};
+  const needle = text.toLowerCase();
+  return Object.entries(own)
+    .filter(([txid, note]) => /^[0-9a-f]+$/i.test(txid) && note.toLowerCase().includes(needle))
+    .slice(0, maxNoteMatches)
+    .map(([txid]) => txid);
+}
+
 function buildQuery({
   addressQuery,
   operation,
@@ -91,14 +104,26 @@ function buildQuery({
     } else {
       const buildAddressQuery = (field: string) =>
         `results.contracts.${field}=*${addressQuery}*`;
-      const addressQueries = [
-        buildAddressQuery('token'),
-        buildAddressQuery('from.address'),
-        buildAddressQuery('to.address'),
-        buildAddressQuery('recipient.address'),
-        buildAddressQuery('address'),
-      ];
-      queries.push(`(${addressQueries.join(' OR ')})`);
+      //the core takes only address-like text in a filter, other words are searched in the notes only
+      const addressLike = /^[A-Za-z0-9]+$/.test(addressQuery);
+      const addressQueries = addressLike
+        ? [
+            buildAddressQuery('token'),
+            buildAddressQuery('from.address'),
+            buildAddressQuery('to.address'),
+            buildAddressQuery('recipient.address'),
+            buildAddressQuery('address'),
+          ]
+        : [];
+      //private notes live only here, so matching notes add their transaction ids
+      addressQueries.push(
+        ...txidsWithNote(addressQuery).map((txid) => `results.txid=${txid}`)
+      );
+      queries.push(
+        addressQueries.length
+          ? `(${addressQueries.join(' OR ')})`
+          : `results.txid=0`
+      );
     }
   }
 
@@ -127,6 +152,19 @@ export const getDeltaSign = (contract: Contract) => {
 };
 
 export function prepareTransactions() {
+  //page and filters belong to the user who set them
+  //a failed status poll or a restart briefly clears the genesis, only another user resets them
+  let filtersGenesis: string | undefined;
+  subscribeWithPrevious(userGenesisAtom, (genesis) => {
+    if (!genesis) return;
+    if (filtersGenesis && genesis !== filtersGenesis) {
+      store.set(addressQueryAtom, '');
+      store.set(operationAtom, null);
+      store.set(timeSpanAtom, null);
+      store.set(pageAtom, 1);
+    }
+    filtersGenesis = genesis;
+  });
   subscribeWithPrevious(
     profileStatusQuery.valueAtom,
     async (profileStatus, lastProfileStatus) => {
@@ -171,9 +209,22 @@ export function prepareTransactions() {
 }
 
 export const pageAtom = atom(1);
-export const addressQueryAtom = atom('');
-export const operationAtom = atom<ContractOP | null>(null);
-export const timeSpanAtom = atom<TimeSpan | null>(null);
+
+//changing a filter goes back to page 1, a later page may not exist for the new filter
+function filterAtom<T>(initialValue: T) {
+  const valueAtom = atom(initialValue);
+  return atom(
+    (get) => get(valueAtom),
+    (_get, set, value: T) => {
+      set(valueAtom, value);
+      set(pageAtom, 1);
+    }
+  );
+}
+
+export const addressQueryAtom = filterAtom('');
+export const operationAtom = filterAtom<ContractOP | null>(null);
+export const timeSpanAtom = filterAtom<TimeSpan | null>(null);
 
 export const transactionsQuery = jotaiQuery<Transaction[]>({
   condition: (get) => get(loggedInAtom),
@@ -205,6 +256,10 @@ export const transactionsQuery = jotaiQuery<Transaction[]>({
           );
           return transactions;
         } catch (err: any) {
+          //-11 session gone or no answer at all: a core restart, the header and login handle it
+          if (err?.code === -11 || (typeof err !== 'string' && !err?.code)) {
+            throw err;
+          }
           openErrorDialog({
             message: __('Error fetching transactions'),
             note:
@@ -229,16 +284,16 @@ export const transactionsQuery = jotaiQuery<Transaction[]>({
 // Read every matching page without changing the visible list or its pagination.
 export async function fetchAllTransactions({ signal, onProgress }: { signal?: AbortSignal; onProgress?: (count: number) => void } = {}) {
   const genesis = store.get(userGenesisAtom);
-  if (!genesis) throw new Error('Please sign in before exporting transactions.');
+  if (!genesis) throw new Error(__('Please sign in before exporting transactions.'));
   const query = buildQuery({ addressQuery: store.get(addressQueryAtom), operation: store.get(operationAtom), timeSpan: store.get(timeSpanAtom) });
   const cutoff = `results.timestamp<${Math.floor(Date.now() / 1000) + 1}`;
   const where = query ? `(${query}) AND ${cutoff}` : cutoff;
   const result = [];
   const seen = new Set();
   const checkActive = () => {
-    if (signal?.aborted) throw new Error('Transaction export cancelled.');
+    if (signal?.aborted) throw new Error(__('Transaction export cancelled.'));
     if (store.get(userGenesisAtom) !== genesis) {
-      throw new Error('The active user changed. Please start the export again.');
+      throw new Error(__('The active user changed. Please start the export again.'));
     }
   };
   for (let page = 0; ; page += 1) {
@@ -247,10 +302,10 @@ export async function fetchAllTransactions({ signal, onProgress }: { signal?: Ab
       verbose: 'summary', limit: txCountPerPage, page, where,
     });
     checkActive();
-    if (!Array.isArray(batch)) throw new Error('Invalid transaction response.');
+    if (!Array.isArray(batch)) throw new Error(__('Invalid transaction response.'));
     const previousCount = result.length;
     for (const tx of batch) {
-      if (!tx.txid) throw new Error('A transaction is missing its ID.');
+      if (!tx.txid) throw new Error(__('A transaction is missing its ID.'));
       if (!seen.has(tx.txid)) {
         seen.add(tx.txid);
         result.push(tx);
@@ -259,7 +314,7 @@ export async function fetchAllTransactions({ signal, onProgress }: { signal?: Ab
     onProgress?.(result.length);
     if (batch.length < txCountPerPage) return result;
     if (result.length === previousCount) {
-      throw new Error('Transaction pagination did not advance. Please retry the export.');
+      throw new Error(__('Transaction pagination did not advance. Please retry the export.'));
     }
   }
 }
@@ -267,3 +322,20 @@ export async function fetchAllTransactions({ signal, onProgress }: { signal?: Ab
 
 export const updatePage = (page: number) => store.set(pageAtom, page);
 export const loadTransactions = () => transactionsQuery.refetch();
+/** Latest transactions for the overview, separate from the paged and filtered list */
+export const recentTransactionsQuery = jotaiQuery<Transaction[]>({
+  condition: (get) => get(loggedInAtom),
+  getQueryConfig: (get) => ({
+    queryKey: ['recentTransactions', get(userGenesisAtom)],
+    queryFn: () =>
+      callAPI('profiles/transactions/master', {
+        verbose: 'summary',
+        limit: 5,
+      }),
+    staleTime: 300000,
+    refetchOnMount: 'always',
+    refetchInterval: ({ state: { data } }) =>
+      data?.some((tx) => !isConfirmed(tx)) ? 5000 : false,
+  }),
+  refetchTriggers: [txCountAtom],
+});

@@ -3,6 +3,7 @@ import ControlledModal from 'components/ControlledModal';
 import Button from 'components/Button';
 import QRButton from 'components/QRButton';
 import Spinner from 'components/Spinner';
+import ExplorerLink from 'components/ExplorerLink';
 import NewAccountModal from 'components/NewAccountModal';
 import { openModal } from 'lib/ui';
 import { formatDateTime, formatNumber } from 'lib/intl';
@@ -49,14 +50,14 @@ const Actions = styled.div({
 
 const dateOptions = { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' };
 
-export default function ModernTokenDetails({ token }) {
+export default function ModernTokenDetails({ token, error }) {
   return <ControlledModal maxWidth={760}>
     {closeModal => <>
       <RegistryModalHeader section="Tokens">
         <Heading><div className="eyebrow">{__('Token Details')}</div><h2>{token?.ticker || __('Token')}</h2></Heading>
       </RegistryModalHeader>
       <ControlledModal.Body>
-        {!token ? <div className="text-center"><Spinner size={24} /></div> : <Content>
+        {!token ? <div className="text-center">{error ? <span>{__('Could not load this token')}: {error}</span> : <Spinner size={24} />}</div> : <Content>
           <div className="metrics">
             <div className="metric balance"><div className="label">{__('Balance')}</div><div className="value">{formatNumber(token.balance, token.decimals)}<span className="unit">{token.ticker}</span></div></div>
             {[[__('Current Supply'), token.currentsupply], [__('Max Supply'), token.maxsupply]].map(([label, value]) => <div className="metric" key={label}><div className="label">{label}</div><div className="value">{formatNumber(value, 0)}</div></div>)}
@@ -67,7 +68,7 @@ export default function ModernTokenDetails({ token }) {
             <div><dt>{__('Decimals')}</dt><dd>{token.decimals}</dd></div>
             {[[__('Unclaimed balance'), token.unclaimed], [__('Unconfirmed balance'), token.unconfirmed]].filter(([, value]) => typeof value === 'number').map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatNumber(value, token.decimals)} {token.ticker}</dd></div>)}
           </dl>
-          <section className="address"><div className="label">{__('Token address')}</div><div className="address-row"><code>{token.address || '0'}</code><QRButton address={token.address} /></div></section>
+          <section className="address"><div className="label">{__('Token address')}</div><div className="address-row"><code>{token.address || '0'}</code><QRButton address={token.address} /><ExplorerLink id={token.address} /></div></section>
           <section className="address"><div className="label">{__('Token Owner')}</div><div className="address-row"><code>{token.owner || '0'}</code></div></section>
           <DexListingToggle token={token} />
         </Content>}

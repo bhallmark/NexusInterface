@@ -7,10 +7,15 @@ import ControlledModal from 'components/ControlledModal';
 import Button from 'components/Button';
 import InfoField from 'components/InfoField';
 import WaitingMessage from 'components/WaitingMessage';
+import NexusAddress from 'components/NexusAddress';
+import ExplorerLink from 'components/ExplorerLink';
+import ContractDetailsModal from 'components/ContractDetailsModal';
+import TxNoteField from 'components/TxNoteField';
 import { callAPI, Transaction } from 'lib/api';
 import { openErrorDialog } from 'lib/dialog';
-import { formatDateTime } from 'lib/intl';
 import { fade } from 'utils/color';
+import { openModal } from 'lib/ui';
+import { formatDateTime, formatNumber } from 'lib/intl';
 
 __ = __context('TransactionDetails');
 
@@ -48,7 +53,7 @@ const timeFormatOptions = {
 
 export default function TransactionDetailsModal({ txid }) {
   const theme = useTheme();
-  const [transaction, setTransaction] = useState(null);
+  const [transaction, setTransaction] = useState<Transaction | null>(null);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -83,12 +88,12 @@ export default function TransactionDetailsModal({ txid }) {
           <ControlledModal.Body>
             {transaction ? <>
               <Summary>
-                <div><dt>{__('Confirmations')}</dt><dd>{transaction.confirmations ?? '\u2014'}</dd></div>
-                <div><dt>{__('Type')}</dt><dd>{transaction.type ?? '\u2014'}</dd></div>
-                <div><dt>{__('Sequence')}</dt><dd>{transaction.sequence ?? '\u2014'}</dd></div>
+                <div><dt>{__('Confirmations')}</dt><dd>{transaction.confirmations ?? '-'}</dd></div>
+                <div><dt>{__('Type')}</dt><dd>{transaction.type ?? '-'}</dd></div>
+                <div><dt>{__('Sequence')}</dt><dd>{transaction.sequence ?? '-'}</dd></div>
               </Summary>
               <Details>
-                <div><dt>{__('Time')}</dt><dd>{transaction.timestamp != null ? formatDateTime(transaction.timestamp * 1000, timeFormatOptions) : '\u2014'}</dd></div>
+                <div><dt>{__('Time')}</dt><dd>{transaction.timestamp != null ? formatDateTime(transaction.timestamp * 1000, timeFormatOptions) : '-'}</dd></div>
                 <div className="transaction-id">
                   <dt className="id-heading">
                     <span>{__('Transaction ID')}</span>
@@ -97,9 +102,21 @@ export default function TransactionDetailsModal({ txid }) {
                       setCopied(true);
                     }}><span aria-live="polite">{copied ? __('Copied') : __('Copy ID')}</span></Button>}
                   </dt>
-                  <dd><code>{transactionId || '\u2014'}</code></dd>
+                  <dd><code>{transactionId || '-'}</code>{transactionId && <ExplorerLink id={transactionId} className="mt0_4" />}</dd>
                 </div>
+                {!!transaction.contracts?.length && <div>
+                  <dt>{__('Contracts')}</dt>
+                  <dd>{transaction.contracts.map((contract) => (
+                    <div key={contract.id}>
+                      <Button skin="hyperlink" onClick={() => openModal(ContractDetailsModal, { contract, txid: transaction.txid })}>
+                        {contract.OP}
+                        {typeof contract.amount === 'number' && contract.amount ? ' - ' + formatNumber(contract.amount, 6) : ''}
+                      </Button>
+                    </div>
+                  ))}</dd>
+                </div>}
               </Details>
+              {transactionId && <TxNoteField txid={transactionId} />}
             </> : failed ? <p role="alert">{__('Error loading transaction')}</p> : (
               <WaitingMessage>{__('Loading transaction details...')}</WaitingMessage>
             )}
@@ -129,9 +146,39 @@ export default function TransactionDetailsModal({ txid }) {
               {transaction.confirmations}
             </InfoField>
             <InfoField label={__('Transaction ID')}>
-              <span className="monospace">{transaction.txid}</span>
+              <NexusAddress
+                type="truncateMiddle"
+                address={transaction.txid}
+                copyable
+              />
+              <ExplorerLink id={transaction.txid} className="mt0_4" />
             </InfoField>
+            {!!transaction.contracts?.length && (
+              <InfoField label={__('Contracts')}>
+                {transaction.contracts.map((contract) => (
+                  <div key={contract.id}>
+                    <Button
+                      skin="hyperlink"
+                      onClick={() => {
+                        openModal(ContractDetailsModal, {
+                          contract,
+                          txid: transaction.txid,
+                        });
+                      }}
+                    >
+                      {contract.OP}
+                      {typeof contract.amount === 'number' && contract.amount
+                        ? ' - ' + formatNumber(contract.amount, 6)
+                        : ''}
+                    </Button>
+                  </div>
+                ))}
+              </InfoField>
+            )}
+            <TxNoteField txid={transaction.txid} />
           </>
+        ) : failed ? (
+          <p role="alert">{__('Error loading transaction')}</p>
         ) : (
           <WaitingMessage>
             {__('Loading transaction details...')}

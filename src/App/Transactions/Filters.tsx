@@ -1,6 +1,6 @@
 import { useAtom } from 'jotai';
 import { moduleLayout } from 'utils/moduleStyles';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import styled from '@emotion/styled';
 import { useTheme } from '@emotion/react';
@@ -132,17 +132,24 @@ export default function Filters({ morePadding }) {
   // tokensQuery.use();
   // accountsQuery.use();
 
-  const debouncedSetAddressQuery = debounced(
-    (address) => setAddressQuery(address),
-    500
+  const debouncedSetAddressQuery = useMemo(
+    () => debounced((address: string) => setAddressQuery(address), 500),
+    [setAddressQuery]
   );
+  //Clear filters or a user switch empties the query, the box must follow
+  useEffect(() => {
+    if (!addressQuery) {
+      debouncedSetAddressQuery.cancel();
+      setAddressInput('');
+    }
+  }, [addressQuery, debouncedSetAddressQuery]);
 
   return (
     <FiltersWrapper morePadding={morePadding}>
       <FormField connectLabel label={__('Address')}>
         <SearchField
           skin={modern ? 'filled-inverted' : 'underline'}
-          placeholder={__('Search for account/token address')}
+          placeholder={__('Search address, token or note')}
           value={addressInput}
           onChange={({ target: { value } }) => {
             setAddressInput(value);

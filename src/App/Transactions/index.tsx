@@ -14,7 +14,7 @@ import { TextField } from 'components/TextField';
 import RequireLoggedIn from 'components/RequireLoggedIn';
 // import Spinner from 'components/Spinner';
 import Icon from 'components/Icon';
-import { pageAtom, transactionsQuery } from 'lib/transactions';
+import { pageAtom, transactionsQuery, txCountPerPage } from 'lib/transactions';
 import transactionIcon from 'icons/transaction.svg';
 import warningIcon from 'icons/warning.svg';
 
@@ -177,6 +177,8 @@ export default function Transactions() {
     isError,
   } = useAtomValue(transactionsQuery.queryAtom);
   const [page, setPage] = useAtom(pageAtom);
+  //a short page means there is no next one; 10 items may still be the last page
+  const isLastPage = !transactions || transactions.length < txCountPerPage;
   useEffect(() => {
     UT.SendScreen('Transactions');
   }, []);
@@ -186,7 +188,7 @@ export default function Transactions() {
       <RequireLoggedIn>
         <PageLayout>
           <Balances />
-          {modern ? <ModernHistory transactions={transactions} status={isPending ? 'loading' : isError ? 'error' : 'loaded'} page={page} lastPage={(transactions?.length || 0) < 10} /> : <>
+          {modern ? <ModernHistory transactions={transactions} status={isPending ? 'loading' : isError ? 'error' : 'loaded'} page={page} lastPage={isLastPage} /> : <>
           <Filters /> {/*morePadding={this.state.hasScroll} */}
           <HistoryPanel>
           <TransactionsList>
@@ -210,6 +212,11 @@ export default function Transactions() {
                     <Transaction key={tx.txid} transaction={tx} />
                   ))}
               </Container>
+            )}
+            {!isPending && !isError && transactions?.length === 0 && (
+              <div className="text-center dim" style={{ padding: '2em' }}>
+                {__('No transactions yet')}
+              </div>
             )}
           </TransactionsList>
           <Pagination>
@@ -247,8 +254,8 @@ export default function Transactions() {
                           value={page}
                           onChange={(e) => {
                             const page = parseInt(e.target.value);
-                            if (page) {
-                              setPage(parseInt(e.target.value));
+                            if (page >= 1) {
+                              setPage(page);
                             }
                           }}
                         />
@@ -260,13 +267,13 @@ export default function Transactions() {
               </div>
               <PaginationButton
                 skin="filled-inverted"
-                // disabled={page >= totalPages}
+                disabled={isLastPage}
                 onClick={
-                  // page < totalPages ?
-                  () => {
-                    setPage(page + 1);
-                  }
-                  // : undefined
+                  isLastPage
+                    ? undefined
+                    : () => {
+                        setPage(page + 1);
+                      }
                 }
               >
                 {__('Next')} &gt;

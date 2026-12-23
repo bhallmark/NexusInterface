@@ -1,4 +1,5 @@
 import fs from 'fs';
+import net, { AddressInfo } from 'net';
 import path from 'path';
 import log from 'electron-log';
 import crypto from 'crypto';
@@ -36,23 +37,40 @@ function generateDefaultPassword() {
   return crypto.createHmac('sha256', secret).update('pass').digest('hex');
 }
 
+//first value of each key, a file saved on Windows has \r at the line ends
 const fromKeyValues = (rawContent: string) =>
   rawContent
-    ? rawContent.split('\n').reduce((obj: Record<string, any>, line) => {
+    ? rawContent.split('\n').reduce((obj: Record<string, any>, rawLine) => {
+        const line = rawLine.replace(/\r$/, '');
         const equalIndex = line.indexOf('=');
         if (equalIndex >= 0) {
-          const key = line.substring(0, equalIndex);
+          const key = line.substring(0, equalIndex).trim();
           const value = line.substring(equalIndex + 1);
-          if (key) obj[key] = value;
+          if (key && !line.trimStart().startsWith('#') && !Object.hasOwn(obj, key))
+            obj[key] = value;
         }
         return obj;
       }, {})
     : ({} as Record<string, any>);
 
-const toKeyValues = (obj: Record<string, string>) =>
-  Object.entries(obj)
-    .map(([key, value]) => `${key}=${value}`)
-    .join('\n');
+//changes only the given keys, comments and repeated keys like addnode stay as they are
+const setKeyValues = (rawContent: string, values: Record<string, any>) => {
+  const left = { ...values };
+  const lines = (rawContent || '').split('\n').map((rawLine) => {
+    const line = rawLine.replace(/\r$/, '');
+    const equalIndex = line.indexOf('=');
+    const key = equalIndex >= 0 ? line.substring(0, equalIndex).trim() : '';
+    if (key && !line.trimStart().startsWith('#') && Object.hasOwn(left, key)) {
+      const value = left[key];
+      delete left[key];
+      return `${key}=${value}`;
+    }
+    return line;
+  });
+  while (lines.length && lines[lines.length - 1] === '') lines.pop();
+  Object.entries(left).forEach(([key, value]) => lines.push(`${key}=${value}`));
+  return lines.join('\n') + '\n';
+};
 
 export interface CoreConfig {
   ip: string;
@@ -73,6 +91,9 @@ export const defaultConfig = {
   apiUser: 'apiserver',
   apiPassword: generateDefaultPassword(),
 };
+
+const fallbackApiPortsSSL = [8443, 7443, 9443];
+const fallbackApiPorts = [8081, 8088, 8090];
 
 /**
  * Returns either the given config or default Config
@@ -118,7 +139,7 @@ export async function loadNexusConf() {
       'Core Manager: Data Directory path not found. Creating folder: ' +
         coreDataDir
     );
-    await fs.promises.mkdir(coreDataDir);
+    await fs.promises.mkdir(coreDataDir, { recursive: true });
   }
 
   const confPath = path.join(coreDataDir, 'nexus.conf');
@@ -144,28 +165,30 @@ export async function loadNexusConf() {
     apiport: embeddedCoreApiPort || undefined,
     apiportssl: embeddedCoreApiPortSSL || undefined,
   };
-  let updated = false;
+  const missing: Record<string, any> = {};
   fallbackConf.forEach(([key, value]) => {
     // Don't replace it if value is an empty string
     if (configs[key] === undefined) {
       configs[key] = value;
-      updated = true;
+      missing[key] = value;
     }
   });
 
-  // Save nexus.conf file if there were changes
-  if (updated) {
+  //the core reads apiuser/apipassword only from this file, so it must be written before the core starts
+  if (Object.keys(missing).length) {
     log.info('Filling up some missing configurations in nexus.conf');
-    fs.writeFile(confPath, toKeyValues(configs), (err) => {
-      if (err) {
-        console.error(err);
-      } else {
-        log.info('nexus.conf has been updated');
-      }
-    });
+    try {
+      await fs.promises.writeFile(confPath, setKeyValues(confContent, missing));
+      log.info('nexus.conf has been updated');
+    } catch (err) {
+      console.error(err);
+    }
   }
 
-  configs = { ...configs, ...settingsConf };
+  //a port not set in the wallet settings keeps the one from nexus.conf
+  Object.entries(settingsConf).forEach(([key, value]) => {
+    if (value !== undefined) configs[key] = value;
+  });
 
   return customConfig({
     apiUser: configs.apiuser,
@@ -174,6 +197,96 @@ export async function loadNexusConf() {
     apiPort: configs.apiport,
     apiPortSSL: configs.apiportssl,
     txExpiry: parseInt(configs.txexpiry),
+  });
+}
+
+function canListen(port: number, host: string) {
+  return new Promise<boolean>((resolve) => {
+    const server = net.createServer();
+    server.once('error', () => resolve(false));
+    server.once('listening', () => server.close(() => resolve(true)));
+    server.listen(port, host);
+  });
+}
+
+//check both, on Windows a port held on 0.0.0.0 does not always block 127.0.0.1
+async function isPortFree(port: number) {
+  return (
+    (await canListen(port, '0.0.0.0')) && (await canListen(port, '127.0.0.1'))
+  );
+}
+
+function getRandomFreePort() {
+  return new Promise<number>((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as AddressInfo;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function findFreePort(candidates: number[], exclude: number[]) {
+  for (const port of candidates) {
+    if (port && !exclude.includes(port) && (await isPortFree(port))) {
+      return port;
+    }
+  }
+  let port;
+  do {
+    port = await getRandomFreePort();
+  } while (exclude.includes(port));
+  return port;
+}
+
+async function saveNexusConfValues(values: Record<string, string>) {
+  const { coreDataDir } = store.get(settingsAtom);
+  const confPath = path.join(coreDataDir, 'nexus.conf');
+  const content = fs.existsSync(confPath)
+    ? (await fs.promises.readFile(confPath)).toString()
+    : '';
+  await fs.promises.writeFile(confPath, setKeyValues(content, values));
+}
+
+/**
+ * Move the embedded core's API ports to free ones when another program
+ * holds them. Ports set by hand in the wallet settings are left alone
+ */
+export async function ensureFreeApiPorts(
+  conf: CoreConfig
+): Promise<CoreConfig> {
+  const { embeddedCoreApiPort, embeddedCoreApiPortSSL } =
+    store.get(settingsAtom);
+  if (embeddedCoreApiPort || embeddedCoreApiPortSSL) return conf;
+
+  const portSSL = Number(conf.apiPortSSL);
+  const port = Number(conf.apiPort);
+  const newPortSSL = await findFreePort(
+    [portSSL, ...fallbackApiPortsSSL],
+    [port]
+  );
+  const newPort = await findFreePort(
+    [port, ...fallbackApiPorts],
+    [newPortSSL]
+  );
+  if (newPortSSL === portSSL && newPort === port) return conf;
+
+  log.warn(
+    `Core Manager: API ports ${port}/${portSSL} are in use, using ${newPort}/${newPortSSL}`
+  );
+  try {
+    await saveNexusConfValues({
+      apiport: String(newPort),
+      apiportssl: String(newPortSSL),
+    });
+  } catch (err) {
+    console.error(err);
+  }
+  return customConfig({
+    ...conf,
+    apiPort: String(newPort),
+    apiPortSSL: String(newPortSSL),
   });
 }
 

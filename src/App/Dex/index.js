@@ -24,8 +24,11 @@ import { loadTokens, loadVolume, marketTokens, sortMarkets } from './markets';
 import { loadListings } from 'lib/dexListing';
 import MarketCharts, { number } from './MarketCharts';
 import { marketBook, orderLevel } from './marketData';
-import { estimateReceive, matchesPair, readOrders, units, validateOrder } from './model';
+import { estimateReceive, matchesPair, plainNumber, readOrders, units, validateOrder } from './model';
 import { ensureReceivingAccount } from './receivingAccount';
+import SimpleSwap from './SimpleSwap';
+
+const modeKey = 'dexMode';
 
 __ = __context('DEX');
 
@@ -78,6 +81,10 @@ function DexContent() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
+  const [mode, setModeState] = useState(() => localStorage.getItem(modeKey) === 'advanced' ? 'advanced' : 'simple');
+  const [picked, setPicked] = useState('');
+  const [quoteDecimals, setQuoteDecimals] = useState({ token: '', decimals: undefined });
+  const setMode = (m) => { localStorage.setItem(modeKey, m); setModeState(m); };
   const lock = useRef(false);
   const context = useRef(0);
   const createdAccounts = useRef(new Map());
@@ -91,12 +98,25 @@ function DexContent() {
   const toToken = side === 'buy' ? quote : '0';
   const fromAccounts = accounts.filter((a) => String(a.token) === fromToken);
   const toAccounts = accounts.filter((a) => String(a.token) === toToken);
-  const from = fromAddress ? fromAccounts.find((a) => a.address === fromAddress)
-    : fromAccounts.find((a) => Number(a.balance) > 0) || fromAccounts[0];
-  const to = toAddress ? toAccounts.find((a) => a.address === toAddress) : toAccounts[0];
+  //the core's account list has no decimals, they come from the token itself
+  const withDecimals = (a) => a && (String(a.token) === '0' ? { ...a, decimals: 6 } : quoteDecimals.token === String(a.token) ? { ...a, decimals: quoteDecimals.decimals } : a);
+  const from = withDecimals(fromAddress ? fromAccounts.find((a) => a.address === fromAddress)
+    : [...fromAccounts].sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0))[0]);
+  const to = withDecimals(toAddress ? toAccounts.find((a) => a.address === toAddress) : toAccounts[0]);
   const autoReceive = side === 'buy' && !!quoteAccount && toAccounts.length === 0;
   const receivingAccount = to || (autoReceive ? { token: quote, decimals: quoteAccount.decimals } : undefined);
   const hasNxsAccount = accounts.some((a) => String(a.token) === '0');
+  const hasTokenAccount = !quote || accounts.some((a) => String(a.token) === String(quote));
+  //keep the picked default, balances change after a trade and must not switch the account
+  useEffect(() => { if (!fromAddress && from?.address) setFrom(from.address); }, [fromAddress, from?.address]);
+  useEffect(() => {
+    let active = true;
+    if (!quote) return undefined;
+    callAPI('finance/get/token', { address: quote })
+      .then((token) => { if (active) setQuoteDecimals({ token: String(quote), decimals: Number(token?.decimals) }); })
+      .catch(() => { if (active) setQuoteDecimals({ token: '', decimals: undefined }); });
+    return () => { active = false; };
+  }, [quote]);
 
 
   useEffect(() => {
@@ -129,7 +149,7 @@ function DexContent() {
     }
     refreshMarkets();
     return () => { active = false; clearTimeout(timer); };
-  }, [session, genesis, revision]);
+  }, [session, genesis]);
 
   useEffect(() => {
     const refresh = () => setRevision(r => r + 1);
@@ -142,8 +162,19 @@ function DexContent() {
   useEffect(() => {
     context.current += 1;
     setFrom(''); setTo('');
-    setAmount(''); setPrice(''); setMessage(''); setError('');
+    setAmount(''); setPrice(''); setPicked(''); setMessage(''); setError('');
   }, [quote, side, session, genesis]);
+
+  function offerOwnPrice(ownAmount, rate) {
+    const decimals = Number((side === 'buy' ? to : from)?.decimals);
+    const digits = Number.isInteger(decimals) && decimals >= 0 && decimals <= 18 ? decimals : 6;
+    setMode('advanced');
+    setAmount(ownAmount || '');
+    const rounded = rate > 0 ? Number(rate.toFixed(digits)) : 0;
+    setPrice(rounded > 0 ? String(rounded) : '');
+    //a token with few decimals can have no price near this one, the core takes no finer price
+    if (rate > 0 && !(rounded > 0)) setError(__('This price cannot be written with the %{decimals} decimal places this token has, so enter a price yourself', { decimals: digits }));
+  }
 
 
   useEffect(() => { setHistory([]); }, [quote, session, genesis]);
@@ -156,10 +187,10 @@ function DexContent() {
       setLoading(true);
       try {
         const results = await Promise.allSettled([
-          callAPI('market/list/order', { market: `0/${quote}`, limit: 100 }),
-          callAPI('market/user/order', { market: `0/${quote}`, token: quote, limit: 100 }),
-          callAPI('market/list/executed', { market: `0/${quote}`, limit: 30 }),
-          callAPI('market/user/executed', { market: `0/${quote}`, token: quote, limit: 100 }),
+          callAPI('market/list/order', { market: `NXS/${quote}`, limit: 100 }),
+          callAPI('market/user/order', { market: `NXS/${quote}`, token: quote, limit: 100 }),
+          callAPI('market/list/executed', { market: `NXS/${quote}`, limit: 30 }),
+          callAPI('market/user/executed', { market: `NXS/${quote}`, token: quote, limit: 100 }),
         ]);
         if (!active) return;
         for (const [index, setter, errorSetter] of [[2, setExecutions, setExecutionError], [3, setOwnExecutions, setOwnExecutionError]]) {
@@ -245,7 +276,7 @@ function DexContent() {
       const params = validateOrder({ amount, price, from, to: receivingAccount, quote, side });
       // The core market is NXS/token: buying the token places an NXS ask.
       transact(`market/create/${side === 'buy' ? 'ask' : 'bid'}`, params,
-        `${side === 'buy' ? `${__('Buy')} ${symbol}` : `${__('Sell')} ${symbol}`} — ${__('Spend')} ${amount} ${side === 'buy' ? 'NXS' : symbol}; ${__('price')} ${price} ${symbol}/NXS. ${__('From')}: ${from.address}. ${__('To')}: ${to?.address || __('Automatically created token wallet')}.`, autoReceive);
+        `${side === 'buy' ? `${__('Buy')} ${symbol}` : `${__('Sell')} ${symbol}`}. ${__('Spend')} ${amount} ${side === 'buy' ? 'NXS' : symbol}; ${__('price')} ${price} ${symbol}/NXS. ${__('From')}: ${from.address}. ${__('To')}: ${to?.address || __('Automatically created token wallet')}.`, autoReceive);
     } catch (e) { setError(e.message); }
   }
 
@@ -268,12 +299,12 @@ function DexContent() {
         const date = Number(o.timestamp) * 1000;
         return <tr key={`${o.txid}-${i}`} title={o.txid}>
           <td data-label={__('Pair')}>NXS / {symbol}</td>
-          <td data-label={__('Side')} className={level?.ask ? 'ask' : 'bid'}>{level ? (level.ask ? __('Buy') : __('Sell')) : '\u2014'}</td>
+          <td data-label={__('Side')} className={level?.ask ? 'ask' : 'bid'}>{level ? (level.ask ? __('Buy') : __('Sell')) : '-'}</td>
           <td data-label={`${__('Amount')} (NXS)`}>{bookNumber(level?.size, 4)}</td>
           <td data-label={`${__('Filled')} (NXS)`}>{completed ? `${bookNumber(level?.size, 4)} (100%)` : '0.0000 (0%)'}</td>
           <td data-label={`${__('Price')} (${symbol})`}>{bookNumber(level?.price, 6)}</td>
           <td data-label={__('Status')}><span className={`order-status ${completed ? 'filled' : ''}`}>{completed ? __('Filled') : __('Open')}</span></td>
-          <td data-label={__('Order time')}>{date > 0 && Number.isFinite(date) ? <><span className="order-date">{new Date(date).toLocaleDateString()}</span><span className="order-date">{new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })}</span></> : '\u2014'}</td>
+          <td data-label={__('Order time')}>{date > 0 && Number.isFinite(date) ? <><span className="order-date">{new Date(date).toLocaleDateString()}</span><span className="order-date">{new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })}</span></> : '-'}</td>
           <td data-label={__('Action')}>{!completed && <button type="button" className="order-cancel" title={__('Cancel order')} aria-label={`${__('Cancel order')} ${o.txid}`} disabled={busy || !!feedError || !o.txid} onClick={() => transact('market/cancel/order', { txid: o.txid }, `${__('Cancel order')} ${o.txid}?`)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" /></svg></button>}</td>
         </tr>;
       })}</tbody>
@@ -291,9 +322,9 @@ function DexContent() {
         const validDate = date > 0 && Number.isFinite(date);
         // An executed ask is a taker buy; an executed bid is a taker sell.
         const direction = level ? (level.ask ? 'ask' : 'bid') : '';
-        return <tr key={`${o.txid}-${i}`} title={validDate ? `${new Date(date).toLocaleString()} ? ${o.txid}` : o.txid}>
-          <td><span className={`trade-dot ${direction}`} aria-hidden="true" />{validDate ? new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '\u2014'}</td>
-          <td className={direction} title={__('Side of the trader filling the order')}>{level ? (level.ask ? __('Sell') : __('Buy')) : '\u2014'}</td>
+        return <tr key={`${o.txid}-${i}`} title={validDate ? `${new Date(date).toLocaleString()} - ${o.txid}` : o.txid}>
+          <td><span className={`trade-dot ${direction}`} aria-hidden="true" />{validDate ? new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '-'}</td>
+          <td className={direction} title={__('Side of the trader filling the order')}>{level ? (level.ask ? __('Sell') : __('Buy')) : '-'}</td>
           <td className={direction}>{bookNumber(level?.price, 6)}</td>
           <td>{bookNumber(level?.size, 2)}</td>
         </tr>;
@@ -303,21 +334,23 @@ function DexContent() {
       <tbody>{rows.map((o, i) => {
         const level = orderLevel(o);
         const date = Number(o.timestamp) * 1000;
-        return <tr key={`${o.txid}-${i}`} title={o.txid}><td>{date > 0 && Number.isFinite(date) ? new Date(date).toLocaleString() : '\u2014'}</td><td className={level?.ask ? 'ask' : 'bid'}>{number(level?.price)}</td><td>{number(level?.size)}</td><td className={level?.ask ? 'ask' : 'bid'}>{level?.ask ? __('Ask') : __('Bid')}</td></tr>;
+        return <tr key={`${o.txid}-${i}`} title={o.txid}><td>{date > 0 && Number.isFinite(date) ? new Date(date).toLocaleString() : '-'}</td><td className={level?.ask ? 'ask' : 'bid'}>{number(level?.price)}</td><td>{number(level?.size)}</td><td className={level?.ask ? 'ask' : 'bid'}>{level?.ask ? __('Ask') : __('Bid')}</td></tr>;
       })}</tbody></table></div>;
   }
 
   const bookNumber = (value, decimals) => Number.isFinite(value)
-    ? value.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : '\u2014';
+    ? value.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : '-';
 
   function bookRows(levels) {
     const maximum = Math.max(1, ...book.asks.slice(0, 5).map((l) => l.size), ...book.bids.slice(0, 5).map((l) => l.size));
     return levels.map((level, i) => {
       const owned = level.order.owner === genesis || mine.some((o) => o.txid === level.order.txid);
       const action = owned ? __('Cancel order') : level.ask ? `${__('Sell')} ${symbol}` : `${__('Buy')} ${symbol}`;
+      //taking an order needs the side that pays with what the order asks for
+      const otherSide = !owned && !!from && String(level.order.order?.token) !== String(from.token);
       return <tr key={`${level.order.txid}-${i}`} className="book-row" style={{ '--depth-width': `${level.size / maximum * 70}%`, '--depth-color': level.ask ? 'var(--ask-depth, rgba(239,125,135,0.18))' : 'var(--bid-depth, rgba(40,205,150,0.24))' }}>
         <td>{bookNumber(level.size, 2)}</td>
-        <td className={level.ask ? 'ask' : 'bid'}><button type="button" className="book-price" title={action} aria-label={`${action}: ${bookNumber(level.price, 6)} ${symbol}`} disabled={busy || !!feedError || !level.order.txid || (!owned && (!from || !receivingAccount || !quoteAccount || !!marketsError))} onClick={() => owned
+        <td className={level.ask ? 'ask' : 'bid'}><button type="button" className="book-price" title={otherSide ? __('Switch Buy/Sell to take this order') : action} aria-label={`${action}: ${bookNumber(level.price, 6)} ${symbol}`} disabled={busy || !!feedError || !level.order.txid || (!owned && (!from || !receivingAccount || !quoteAccount || !!marketsError || otherSide))} onClick={() => owned
           ? transact('market/cancel/order', { txid: level.order.txid }, `${__('Cancel order')} ${level.order.txid}?`)
           : execute(level.order)}>{bookNumber(level.price, 6)}</button></td>
         <td>{bookNumber(level.total, 4)}</td>
@@ -325,7 +358,7 @@ function DexContent() {
     });
   }
 
-  let receive = '\u2014';
+  let receive = '-';
   try {
     const decimals = Number((side === 'buy' ? receivingAccount : from)?.decimals);
     receive = estimateReceive(amount, price, decimals, side);
@@ -358,16 +391,19 @@ function DexContent() {
           }}><span className="token-label-prefix">{__('Nexus token')}: </span>{a.ticker || a.token} / NXS</button>)}
           {!tokens.length && <div className="pair-empty">{marketsLoading ? __('Loading markets...') : __('No token pairs available')}</div>}
         </div>
-      </details></div>
+      </details>
+        <div className="segments mode-switch" aria-label={__('DEX mode')}><button type="button" aria-pressed={mode === 'simple'} onClick={() => setMode('simple')}>{__('Simple')}</button><button type="button" aria-pressed={mode === 'advanced'} onClick={() => setMode('advanced')}>{__('Advanced')}</button></div>
+      </div>
       <div className="market-stats" aria-label={__('Market statistics')}>
         <div className="metric"><small>{__('Best bid')}</small><strong className="best-bid">{number(book.bid)}</strong></div>
         <div className="metric"><small>{__('Best ask')}</small><strong className="ask">{number(book.ask)}</strong></div>
         <div className="metric" title={__('Spread as a percentage of the bid/ask midpoint')}><small>{__('Spread')}</small><strong className="metric-spread"><span>{number(book.spread)}</span>{spreadPercent != null && <> <span>({spreadPercent.toFixed(2)}%)</span></>}</strong></div>
-        <div className="metric" title={__('24-hour volume is unavailable: the core does not provide a complete feed with execution times.')}><small>{__('24h volume')}</small><strong>{'\u2014'}</strong></div>
-        <div className="metric" title={__('Your open orders in this market')}><small>{__('Open orders')}</small><strong>{updated ? mine.length : '\u2014'}</strong></div>
+        <div className="metric" title={__('24-hour volume is unavailable: the core does not provide a complete feed with execution times.')}><small>{__('24h volume')}</small><strong>{'-'}</strong></div>
+        <div className="metric" title={__('Your open orders in this market')}><small>{__('Open orders')}</small><strong>{updated ? mine.length : '-'}</strong></div>
       </div>
     </section>
-    <div className="exchange"><div className="workspace">
+    {mode === 'simple' ? <div className="simple-exchange"><SimpleSwap symbol={(quoteAccount?.ticker || quote || '').replace(/^local:/i, '')} {...{ orders, mine, genesis, quote, side, setSide, amount, setAmount, picked, setPicked, from, to: receivingAccount, fromAccounts, toAccounts, setFrom, setTo, busy, updated, feedError, execute, offerOwnPrice }} /></div>
+    : <div className="exchange"><div className="workspace">
       <MarketCharts book={book} history={history} symbol={symbol} noTrades={connected && !executionError && executions.length === 0} />
       <div className="market-tables">
         <section className="order-book"><div className="panel-heading"><h2><Icon className="heading-icon" icon={chartIcon} />{__('Order book')}</h2><small>{symbol || __('token')} / NXS</small></div>
@@ -391,11 +427,15 @@ function DexContent() {
             <small>{__('Create an NXS account to trade this pair.')}</small>
             <Button type="button" onClick={() => openModal(NewAccountModal, { tokenName: 'NXS' })}>{__('Create NXS account')}</Button>
           </div>}
+          {signedIn && quote && hasNxsAccount && !hasTokenAccount && <div className="notice">
+            <small>{__('Create a %{token} account to trade this pair.', { token: symbol })}</small>
+            <Button type="button" onClick={() => openModal(NewAccountModal, { tokenAddress: quote })}>{__('Create a %{token} account', { token: symbol })}</Button>
+          </div>}
           {quote && from && Number(from.balance) <= 0 && <small role="status">{__('Fund the selected sending account before placing an order.')}</small>}
-          <div className="balance"><span>{__('Available to spend')}</span><span>{from ? `${from.balance} ${side === 'buy' ? 'NXS' : symbol}` : '\u2014'}</span></div>
-          <label>{__('Pay from')}<select required value={from?.address || ''} onChange={(e) => setFrom(e.target.value)}><option value="">{__('Select account')}</option>{accounts.filter((a) => String(a.token) === fromToken).map((a) => <option key={a.address} value={a.address}>{a.name || a.address} &mdash; {a.balance}</option>)}</select></label>
+          <div className="balance"><span>{__('Available to spend')}</span><span>{from ? `${from.balance} ${side === 'buy' ? 'NXS' : symbol}` : '-'}</span></div>
+          <label>{__('Pay from')}<select required value={from?.address || ''} onChange={(e) => setFrom(e.target.value)}><option value="">{__('Select account')}</option>{accounts.filter((a) => String(a.token) === fromToken).map((a) => <option key={a.address} value={a.address}>{a.name || a.address} ({a.balance} {side === 'buy' ? 'NXS' : symbol})</option>)}</select></label>
           {autoReceive ? <div className="notice" role="status"><strong>{__('Receive into')}</strong><small>{__('A wallet for this token will be created automatically when you confirm your purchase. It will appear in Wallets.')}</small></div> : <label>{__('Receive into')}<select required value={to?.address || ''} onChange={(e) => setTo(e.target.value)}><option value="">{__('Select account')}</option>{toAccounts.map((a) => <option key={a.address} value={a.address}>{a.name || a.address}</option>)}</select></label>}
-          <label>{__('Amount to spend')} ({side === 'buy' ? 'NXS' : symbol || __('token')})<div className="amount-control"><input required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" /><button type="button" disabled={!from} onClick={() => setAmount(String(from.balance))}>{__('MAX')}</button></div></label>
+          <label>{__('Amount to spend')} ({side === 'buy' ? 'NXS' : symbol || __('token')})<div className="amount-control"><input required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" /><button type="button" disabled={!from} onClick={() => setAmount(plainNumber(from.balance))}>{__('MAX')}</button></div></label>
           <label>{__('Limit price')} ({symbol || __('token')} / NXS)<input required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0.00" /></label>
           <div className="estimate"><span>{__('Estimated receive')}</span><strong>{receive} {side === 'buy' ? symbol : 'NXS'}</strong></div>
           <div className="estimate"><span>{__('Order type')}</span><span>{__('Limit / full fill')}</span></div>
@@ -403,13 +443,13 @@ function DexContent() {
           <Button type="submit" skin="filled-primary" className="submit" disabled={busy || (!signedIn) || !quote || !from || !receivingAccount || !amount || !price}>{busy ? __('Processing...') : side === 'buy' ? __('Review buy order') : __('Review sell order')}</Button>
         </fieldset>
       </form>
-    </section></div>
+    </section></div>}
     {!!unlistedAccounts.length && <label>{__('Manage orders for an unlisted pair')}<select value={unlistedAccounts.some(a => a.token === quote) ? quote : ''} disabled={busy} onChange={e => { if (e.target.value) setQuote(e.target.value); }}><option value="">{__('Select a pair')}</option>{unlistedAccounts.map(a => <option key={a.token} value={a.token}>{a.ticker} / NXS</option>)}</select></label>}
     <section className="order-history"><div className="panel-heading orders-toolbar"><div className="segments" aria-label={__('Your orders')}><button type="button" aria-pressed={ordersTab === 'open'} onClick={() => setOrdersTab('open')}><OrderIcon />{__('My open orders')} <span>({mine.length})</span></button><button type="button" aria-pressed={ordersTab === 'history'} onClick={() => setOrdersTab('history')}><OrderIcon type="history" />{__('Order history')}</button></div>
       <div className="orders-summary"><span><OrderIcon />{__('Open orders')}: <strong>{mine.length}</strong></span><span>{__('Order type')}: <strong>{__('Full fill')}</strong></span><span><OrderIcon type="wallet" />{__('Balance')}: <strong>{bookNumber(accounts.filter((a) => String(a.token) === '0').reduce((total, a) => total + (Number(a.balance) || 0), 0), 4)} NXS</strong></span></div>
     </div>
       {ordersTab === 'open' ? (!mine.length ? <div className="empty">{loading ? __('Loading orders...') : __('No open orders to display.')}</div> : orderTable(mine)) : ownExecutionError ? <div className="empty" role="status">{ownExecutionError}</div> : !ownExecutions.length ? <div className="empty">{loading ? __('Loading executions...') : __('No executed orders to display.')}</div> : orderTable(ownExecutions, true)}
-      <small className="panel-note orders-note">{updated ? `${__('Updated')} ${new Date(updated).toLocaleTimeString()}` : __('Waiting for market')} &middot; {__('Refreshes every 15s')}{ordersTab === 'history' && ` ? ${__('Executed orders only. Times refer to order creation; cancelled orders are not included.')}`}</small>
+      <small className="panel-note orders-note">{updated ? `${__('Updated')} ${new Date(updated).toLocaleTimeString()}` : __('Waiting for market')} &middot; {__('Refreshes every 15s')}{ordersTab === 'history' && ` \u00b7 ${__('Executed orders only. Times refer to order creation; cancelled orders are not included.')}`}</small>
     </section>
     </div>
   </DexFrame>;

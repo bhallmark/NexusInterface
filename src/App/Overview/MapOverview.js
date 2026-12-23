@@ -11,9 +11,11 @@ import Icon from 'components/Icon';
 import TransactionDetailsModal from 'components/TransactionDetailsModal';
 import TokenName from 'components/TokenName';
 import { openModal } from 'lib/ui';
-import { callAPI } from 'lib/api';
 import { getDeltaSign } from 'lib/transactions';
-import { formatNumber, formatDateTime } from 'lib/intl';
+import { formatNumber, formatDateTime, withYearIfOld } from 'lib/intl';
+import { balancesQuery, nxsTotalBalance } from 'lib/user';
+import { recentTransactionsQuery } from 'lib/transactions';
+import { counterpart } from './Dashboard';
 
 import { fade, mix } from 'utils/color';
 import walletIcon from 'icons/wallet.svg';
@@ -25,6 +27,7 @@ import peersIcon from 'icons/Connections16.svg';
 import sendIcon from 'icons/send.svg';
 import receiveIcon from 'icons/download.svg';
 import contactsIcon from 'icons/address-book.svg';
+import PendingPanel from './PendingPanel';
 import historyIcon from 'icons/history.svg';
 
 __ = __context('Overview');
@@ -33,6 +36,7 @@ const Dashboard = styled.div(({ theme }) => ({
   position: 'relative', zIndex: 1, flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'grid',
   gridTemplateRows: 'auto minmax(180px, 1fr) auto', gap: 'clamp(8px, 1.4vh, 14px)',
   color: theme.foreground, fontSize: 12,
+  '&:has(> .pending-strip)': { gridTemplateRows: 'auto auto minmax(180px, 1fr) auto' },
   '.summary': { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gridAutoRows: '1fr', gap: 14 },
   '.main, .bottom': { minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 2.5fr) minmax(260px, 1fr)', gap: 14 },
   '.side': { display: 'grid', gap: 'clamp(8px, 1.4vh, 14px)', gridTemplateRows: 'auto minmax(0, 1fr)', minWidth: 0, minHeight: 0 },
@@ -112,30 +116,23 @@ function Heading({ icon, title, children }) {
 }
 
 // Independent preview data: never change the full transaction page's filters.
+//the shared queries refresh when a new transaction arrives and while one is pending
 function useWalletPreview(owner, enabled) {
-  const [state, setState] = useState({});
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    if (!enabled || !owner) return undefined;
-    let disposed = false;
-    let timer;
-    setState({ owner, loading: true });
-    const refresh = async () => {
-      const [balances, transactions] = await Promise.allSettled([
-        callAPI('finance/get/balances'),
-        callAPI('profiles/transactions/master', { verbose: 'summary', limit: 3, page: 0 }),
-      ]);
-      if (disposed) return;
-      setState({ owner, loading: false,
-        balances: balances.status === 'fulfilled' && Array.isArray(balances.value) ? balances.value : undefined,
-        transactions: transactions.status === 'fulfilled' && Array.isArray(transactions.value) ? transactions.value : undefined });
-      timer = setTimeout(refresh, 15000);
-    };
-    refresh();
-    return () => { disposed = true; clearTimeout(timer); };
-  }, [owner, enabled, retry]);
-  return [enabled && state.owner === owner ? state : {}, () => setRetry(n => n + 1)];
+  const [nxsBalance] = balancesQuery.use() || [];
+  const transactions = recentTransactionsQuery.use();
+  const txQuery = useAtomValue(recentTransactionsQuery.queryAtom);
+  if (!enabled || !owner) return [{}, () => {}];
+  //show the error after the first failed try, the query retries in the background
+  const failed = transactions === undefined && (txQuery?.isError || txQuery?.failureCount > 0);
+  return [{
+    owner,
+    loading: transactions === undefined && !failed,
+    balances: nxsBalance ? [nxsBalance] : undefined,
+    transactions: transactions?.slice(0, 3),
+  }, () => { recentTransactionsQuery.refetch(); balancesQuery.refetch(); }];
 }
+
+const maxPreviewWaitMs = 3000;
 
 export default function MapOverview({ children }) {
   const connected = useCoreConnected();
@@ -145,7 +142,16 @@ export default function MapOverview({ children }) {
   const owner = useAtomValue(userGenesisAtom);
   const settings = useAtomValue(settingsAtom);
   const [preview, retry] = useWalletPreview(owner, loggedIn && connected);
-  const waitingForPreview = loggedIn && connected && (!preview.owner || preview.loading);
+  const previewLoading = loggedIn && connected && (!preview.owner || preview.loading);
+  //a slow core must not leave the whole overview blank, after a few seconds show it with "Loading" in the activity panel
+  const [waitedEnough, setWaitedEnough] = useState(false);
+  useEffect(() => {
+    setWaitedEnough(false);
+    if (!previewLoading) return undefined;
+    const timer = setTimeout(() => setWaitedEnough(true), maxPreviewWaitMs);
+    return () => clearTimeout(timer);
+  }, [previewLoading, owner]);
+  const waitingForPreview = previewLoading && !waitedEnough;
   const [layoutReady, setLayoutReady] = useState(false);
   useEffect(() => {
     setLayoutReady(false);
@@ -167,9 +173,8 @@ export default function MapOverview({ children }) {
     return () => clearInterval(timer);
   }, [connected, count]);
   const nxs = preview.balances?.find(balance => balance.token === '0');
-  const amount = value => settings.hideOverviewBalances || !loggedIn || value == null ? '—' : formatNumber(value);
-  const total = nxs ? (nxs.available || 0) + (nxs.stake || 0) : undefined;
-  const pending = nxs ? nxs.unclaimed + nxs.unconfirmed + nxs.immature : undefined;
+  const amount = value => settings.hideOverviewBalances || !loggedIn || value == null ? '-' : formatNumber(value, 6);
+  const total = nxsTotalBalance(nxs);
   const syncProgress = info?.syncing?.progress;
   const syncLabel = !connected ? __('Offline') : synchronized ? __('Synchronized') : `${__('Synchronizing')}${syncProgress != null ? ` ${syncProgress}%` : ''}`;
   const low = samples.length ? Math.min(...samples) : 0;
@@ -187,8 +192,9 @@ export default function MapOverview({ children }) {
       <section className="card balance"><Icon icon={walletIcon} /><div><h2>{__('Total balance')}</h2><strong>{amount(total)} <em>NXS</em></strong></div></section>
       <section className="card"><Icon icon={loggedIn ? lockIcon : unlockIcon} /><div><h2>{__('Login Status')}</h2><strong>{loggedIn ? __('Signed in') : __('Signed out')}</strong></div></section>
       <section className="card"><Icon className={connected && !synchronized ? 'syncing' : undefined} icon={synchronized && connected ? checkIcon : syncingIcon} /><div><h2>{__('Blockchain sync')}</h2><strong>{syncLabel}</strong></div></section>
-      <section className="card"><Icon icon={peersIcon} /><div><h2>{__('Network peers')}</h2><strong>{count != null ? __('%{count} Connected', { count }) : '—'}</strong></div></section>
+      <section className="card"><Icon icon={peersIcon} /><div><h2>{__('Network peers')}</h2><strong>{count != null ? __('%{count} Connected', { count }) : '-'}</strong></div></section>
     </div>
+    {loggedIn && <PendingPanel embedded />}
     <div className="main">
       <section className="panel map-panel"><Heading icon={peersIcon} title={__('Global peer network')}><div className="legend"><span>{__('Connected nodes')}</span><span className="live">{count > 0 ? __('● LIVE') : __('OFFLINE')}</span></div></Heading><div className="map-canvas">{children}</div></section>
       <aside className="side">
@@ -199,7 +205,7 @@ export default function MapOverview({ children }) {
         </nav></section>
         <section className="panel network-health"><Heading icon={peersIcon} title={__('Network health')} /><dl className="facts">
           <div className="fact"><dt>{__('Core connection')}</dt><dd>{connected ? __('Connected') : __('Offline')}</dd></div>
-          <div className="fact"><dt>{__('Last block')}</dt><dd>{info?.blocks != null ? formatNumber(info.blocks, 0) : '—'}</dd></div>
+          <div className="fact"><dt>{__('Last block')}</dt><dd>{info?.blocks != null ? formatNumber(info.blocks, 0) : '-'}</dd></div>
         </dl><div className="trend"><small>{__('Peer stability')}</small>{hasPeerData && <svg viewBox="0 0 280 36" preserveAspectRatio="none" role="img" aria-label={__('Peer stability')}><polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>}</div></section>
       </aside>
     </div>
@@ -209,15 +215,16 @@ export default function MapOverview({ children }) {
           const contract = tx.contracts?.find(c => c.amount != null && c.OP !== 'FEE') || tx.contracts?.[0];
           const sign = contract ? getDeltaSign(contract) : '';
           const label = sign === '+' ? __('Received') : sign === '-' ? __('Sent') : contract?.OP || tx.type || __('Transaction');
-          return <tr key={tx.txid}><td><button onClick={() => openModal(TransactionDetailsModal, { txid: tx.txid })}><Icon icon={sign === '+' ? receiveIcon : sendIcon} /><span>{label}<small>{tx.txid?.slice(0, 10)}…{tx.txid?.slice(-6)}</small></span></button></td>
-            <td className={`amount ${sign === '+' ? 'incoming' : ''}`}>{settings.hideOverviewBalances ? '—' : contract?.amount != null ? <>{sign}{formatNumber(contract.amount)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '—'}</td>
-            <td className="date">{tx.timestamp ? formatDateTime(tx.timestamp * 1000, { month: 'short', day: '2-digit' }) : '—'}</td></tr>;
+          const other = counterpart(tx);
+          return <tr key={tx.txid} style={{ opacity: tx.confirmations ? 1 : 0.6 }}><td><button onClick={() => openModal(TransactionDetailsModal, { txid: tx.txid })}><Icon icon={sign === '+' ? receiveIcon : sendIcon} /><span>{label}<small>{other || <>{tx.txid?.slice(0, 10)}…{tx.txid?.slice(-6)}</>}</small></span></button></td>
+            <td className={`amount ${sign === '+' ? 'incoming' : ''}`}>{settings.hideOverviewBalances ? '-' : contract?.amount != null ? <>{sign}{formatNumber(contract.amount, 6)} {contract.token && contract.token !== '0' ? <TokenName contract={contract} /> : 'NXS'}</> : '-'}</td>
+            <td className="date">{tx.timestamp ? formatDateTime(tx.timestamp * 1000, withYearIfOld(tx.timestamp * 1000, { month: 'short', day: '2-digit' })) : '-'}</td></tr>;
         })}</tbody></table>}
       </section>
       <section className="panel"><Heading icon={walletIcon} title={__('Wallet insights')} /><dl className="facts">
         <div className="fact"><dt>{__('Available balance')}</dt><dd>{amount(nxs?.available)} NXS</dd></div>
         <div className="fact"><dt>{__('Staked balance')}</dt><dd>{amount(nxs?.stake)} NXS</dd></div>
-        <div className="fact"><dt>{__('Pending balance')}</dt><dd>{amount(pending)} NXS</dd></div>
+        <div className="fact"><dt>{__('Incoming')}</dt><dd>{amount(nxs ? (nxs.unclaimed || 0) + (nxs.unconfirmed || 0) + (nxs.immature || 0) : undefined)} NXS</dd></div>
       </dl></section>
     </div>
   </Dashboard>;

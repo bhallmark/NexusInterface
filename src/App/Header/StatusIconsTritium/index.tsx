@@ -5,6 +5,9 @@ import { consts, timing, animations } from 'styles';
 import { fade } from 'utils/color';
 
 import SyncStatus from './SyncStatus';
+import StakingStatus from './StakingStatus';
+import NetworkStatus from './NetworkStatus';
+import ConnectionStatus from './ConnectionStatus';
 import UserControl from './UserControl';
 import themeStyles from 'utils/themeStyles';
 
@@ -39,12 +42,21 @@ const StatusIconsComponent = styled.div(themeStyles([{
   }
 })]));
 
-export default function StatusIcons() {
+export default function StatusIcons({
+  connectionOnly,
+}: {
+  connectionOnly?: boolean;
+}) {
   const { modern } = useTheme();
+  //with the core gone only the connection popup stays, it holds the Restart button
+  //it keeps its place so an open popup survives the core coming back
   return (
     <StatusIconsComponent>
-      {!modern && <SyncStatus />}
-      <UserControl />
+      {!connectionOnly && <NetworkStatus />}
+      <ConnectionStatus />
+      {!connectionOnly && !modern && <SyncStatus />}
+      {!connectionOnly && !modern && <StakingStatus />}
+      {!connectionOnly && <UserControl />}
     </StatusIconsComponent>
   );
 }

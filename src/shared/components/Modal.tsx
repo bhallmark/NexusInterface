@@ -13,6 +13,7 @@
 import {
   useEffect,
   useRef,
+  useState,
   ReactNode,
   ComponentProps,
   ForwardedRef,
@@ -22,6 +23,7 @@ import { keyframes } from '@emotion/react';
 
 // Internal
 import Overlay from 'components/Overlay';
+import ModalLockContext from 'context/modalLock';
 import { timing } from 'styles';
 import { refs } from 'utils/misc';
 import { fade } from 'utils/color';
@@ -237,8 +239,10 @@ const ModalFooter = styled.div<{ separator?: boolean }>(
   }
 );
 
-export interface ModalProps
-  extends Omit<ComponentProps<typeof ModalComponent>, 'children'> {
+export interface ModalProps extends Omit<
+  ComponentProps<typeof ModalComponent>,
+  'children'
+> {
   visible?: boolean;
   removeModal: () => void;
   onClose?: () => void;
@@ -250,6 +254,8 @@ export interface ModalProps
   backgroundRef?: ForwardedRef<HTMLDivElement>;
   children?: ReactNode | ((close: () => Promise<void>) => ReactNode);
 }
+
+const ignoreBackgroundClickMs = 500;
 
 export default function Modal({
   visible = true,
@@ -268,7 +274,10 @@ export default function Modal({
   ...rest
 }: ModalProps) {
   const modalElem = useRef<HTMLDivElement>();
+  const [locked, setLocked] = useState(false);
   const backgroundElem = useRef<HTMLDivElement>();
+  //the 2nd click of a double click on the button that opened this lands on the background
+  const openedAt = useRef(Date.now());
   const closeWithAnimation = () =>
     new Promise<void>((resolve) => {
       const duration = parseInt(timing.quick);
@@ -301,7 +310,14 @@ export default function Modal({
       portalContainer={portalContainer}
       dimBackground={dimBackground}
       onBackgroundClick={
-        onBackgroundClick === undefined ? closeWithAnimation : onBackgroundClick
+        locked
+          ? () => {}
+          : () => {
+              if (Date.now() - openedAt.current < ignoreBackgroundClickMs) return;
+              (onBackgroundClick === undefined
+                ? closeWithAnimation
+                : onBackgroundClick)();
+            }
       }
       backgroundRef={refs(backgroundElem, backgroundRef)}
       zPriority={fullScreen ? 1 : 0}
@@ -314,7 +330,7 @@ export default function Modal({
         onKeyDown={
           escToClose
             ? (e) => {
-                if (e.key === 'Escape') {
+                if (e.key === 'Escape' && !locked) {
                   closeWithAnimation();
                 }
               }
@@ -322,9 +338,11 @@ export default function Modal({
         }
         {...rest}
       >
-        {typeof children === 'function'
-          ? children(closeWithAnimation)
-          : children}
+        <ModalLockContext.Provider value={setLocked}>
+          {typeof children === 'function'
+            ? children(closeWithAnimation)
+            : children}
+        </ModalLockContext.Provider>
       </ModalComponent>
     </Overlay>
   );

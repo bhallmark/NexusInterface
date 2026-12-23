@@ -4,6 +4,7 @@ import ControlledModal from 'components/ControlledModal';
 import Button from 'components/Button';
 import AdjustStakeModal from 'components/AdjustStakeModal';
 import QRButton from 'components/QRButton';
+import ExplorerLink from 'components/ExplorerLink';
 import TokenName from 'components/TokenName';
 import { goToSend } from 'lib/send';
 import { formatDateTime, formatNumber } from 'lib/intl';
@@ -64,7 +65,7 @@ const StatusNote = styled.p(({ theme }) => ({
   margin: '16px 0 0', fontSize: 12, lineHeight: 1.6, color: theme.mixer(0.7),
 }));
 
-export default function ModernAccountDetails({ account, stakeInfo }) {
+export default function ModernAccountDetails({ account, stakeInfo, unstaking = false }) {
   const balances = [
     [__('Total account balance'), totalBalance(account)],
     [__('Available balance'), account.balance],
@@ -106,7 +107,7 @@ export default function ModernAccountDetails({ account, stakeInfo }) {
             </Details>
             <Address>
               <h3>{__('Address')}</h3>
-              <div className="address-row"><code>{account.address}</code><QRButton address={account.address} /></div>
+              <div className="address-row"><code>{account.address}</code><QRButton address={account.address} /><ExplorerLink id={account.address} /></div>
             </Address>
             {hasStake && stakeDisabled && (
               <StatusNote>
@@ -119,7 +120,7 @@ export default function ModernAccountDetails({ account, stakeInfo }) {
           <ControlledModal.Footer separator>
             <Actions>
               <Button onClick={closeModal}>{__('Close')}</Button>
-              {hasStake && <Button skin="primary" disabled={stakeDisabled} onClick={() => openModal(AdjustStakeModal)}>{__('Adjust stake amount')}</Button>}
+              {hasStake && <Button skin="primary" disabled={stakeDisabled || unstaking} onClick={() => openModal(AdjustStakeModal)}>{__('Adjust stake amount')}</Button>}
               {account.balance > 0 && <Button skin="filled-primary" onClick={() => { closeModal(); goToSend({ sendFrom: `account:${account.address}` }); }}>{__('Send %{token_name}', { token_name: TokenName.from({ account }) })}</Button>}
             </Actions>
           </ControlledModal.Footer>

@@ -138,7 +138,7 @@ function getRecipientsParams({
 }) {
   return recipients.map(({ address, amount, reference }) => ({
     address_to: address,
-    amount: parseFloat(amount),
+    amount: parseFloat(String(amount).replace(',', '.')),
     reference: (!!advancedOptions && reference) || undefined,
   }));
 }
@@ -157,11 +157,12 @@ function getAdvancedParams({
 }) {
   const params: { expires?: number } = {};
   if (advancedOptions) {
+    const part = (value: string) => parseInt(value) || 0;
     const expires =
-      parseInt(expiry.expireSeconds) +
-      parseInt(expiry.expireMinutes) * 60 +
-      parseInt(expiry.expireHours) * 3600 +
-      parseInt(expiry.expireDays) * 86400;
+      part(expiry.expireSeconds) +
+      part(expiry.expireMinutes) * 60 +
+      part(expiry.expireHours) * 3600 +
+      part(expiry.expireDays) * 86400;
     if (Number.isInteger(expires) && expires > 0) {
       params.expires = expires;
     }
@@ -253,8 +254,33 @@ export default function SendForm() {
         persistState
         initialValues={initialValues}
         // initialValuesEqual={() => true}
+        validate={({ sendFrom, recipients }: any) => {
+          const source = getSource(sendFrom, accounts, userTokens);
+          //an account that is not this user's, e.g. left over from another login
+          if (
+            sendFrom &&
+            !source &&
+            accounts &&
+            (String(sendFrom).startsWith('account:') || userTokens)
+          ) {
+            return { sendFrom: __('Choose an account to send from') };
+          }
+          //each amount alone can fit, their sum must fit too
+          if (!recipients || recipients.length < 2) return undefined;
+          const balance = (source?.account || source?.token)?.balance;
+          if (typeof balance !== 'number') return undefined;
+          const total = recipients.reduce(
+            (sum: number, { amount }: { amount?: string }) =>
+              sum + (parseFloat(String(amount ?? '').replace(',', '.')) || 0),
+            0
+          );
+          if (total - balance <= 1e-9) return undefined;
+          const message = __('The amounts together are more than the available balance');
+          return { recipients: recipients.map(() => ({ amount: message })) };
+        }}
         onSubmit={({ sendFrom, recipients, expiry, advancedOptions }, form) => {
           const source = getSource(sendFrom, accounts, userTokens);
+          if (!source) return;
           openModal(PreviewTransactionModal, {
             source,
             recipients: getRecipientsParams({ recipients, advancedOptions }),

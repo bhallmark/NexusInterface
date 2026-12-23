@@ -7,6 +7,8 @@ import TokenName from 'components/TokenName';
 import Dropdown from 'components/Dropdown';
 import Icon from 'components/Icon';
 import Button from 'components/Button';
+import Tooltip from 'components/Tooltip';
+import { goToSend } from 'lib/send';
 import { formatNumber } from 'lib/intl';
 import { openModal, showNotification } from 'lib/ui';
 import { copyText } from 'lib/clipboard';
@@ -14,6 +16,7 @@ import walletIcon from 'icons/wallet.svg';
 import logoIcon from 'icons/logo.svg';
 import RegistryIcon from '../../Registry/RegistryIcon';
 import ellipsisIcon from 'icons/ellipsis.svg';
+import copyIcon from 'icons/copy.svg';
 
 import AccountDetailsModal from './AccountDetailsModal';
 import AccountHistoryModal from './AccountHistoryModal';
@@ -84,9 +87,14 @@ export default function Account({ account }) {
         <button type="button" className="account-address" title={__('Copy wallet address')} aria-label={__('Copy account address')} onClick={async () => { if (!(await copyText(account.address))) return; showNotification(__('Address has been copied to clipboard'), 'success'); }}>{account.address}</button>
         </div>
       </div>
-      <div className="account-balance">{formatNumber(totalBalance(account))} <TokenName account={account} /></div>
+      <div className="account-balance">{formatNumber(totalBalance(account), 6)} <TokenName account={account} /></div>
       <div className="account-actions">
-          <QRButton address={account.address} />
+          <Tooltip.Trigger tooltip={__('Copy address')}>
+            <Button type="button" skin="plain" square={32} aria-label={__('Copy address')} onClick={() => { clipboard.writeText(account.address); showNotification(__('Address has been copied to clipboard'), 'success'); }}>
+              <Icon icon={copyIcon} />
+            </Button>
+          </Tooltip.Trigger>
+          <QRButton address={account.address} aria-label={__('Receive')} />
           <Dropdown
             dropdown={({ closeDropdown }) => (
               <>
@@ -116,6 +124,16 @@ export default function Account({ account }) {
                 >
                   {__('Transaction History')}
                 </Dropdown.MenuItem>
+                {account.balance > 0 && (
+                  <Dropdown.MenuItem
+                    onClick={() => {
+                      closeDropdown();
+                      goToSend({ sendFrom: `account:${account.address}` });
+                    }}
+                  >
+                    {__('Send from this account')}
+                  </Dropdown.MenuItem>
+                )}
               </>
             )}
           >

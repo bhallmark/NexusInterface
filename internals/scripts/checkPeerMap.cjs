@@ -62,9 +62,10 @@ assert.match(globeShader.fragmentShader, new RegExp(`texture2D\\(map, ${mapUV}\\
 assert.doesNotMatch(globeShader.fragmentShader, /texture2D\(map, vUv\)/);
 assert.match(THREE.ShaderChunk.uv_pars_fragment, new RegExp(`varying vec2 ${mapUV};`));
 console.log('PASS: modern globe geography uses the installed Phong map UV varying.');
-const ipFunction = ast.program.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === 'peerIP');
-const ipSandbox = { isIP: require('net').isIP };
-vm.runInNewContext(source.slice(ipFunction.start, ipFunction.end) + '; this.parse = peerIP;', ipSandbox);
+const ipCode = babel.transformSync(fs.readFileSync('src/shared/utils/peerIP.ts', 'utf8'), { filename: 'peerIP.ts', configFile: false, babelrc: false, presets: ['@babel/preset-typescript', ['@babel/preset-env', { targets: { node: 'current' }, modules: 'commonjs' }]] }).code;
+const ipModule = { exports: {} };
+vm.runInNewContext(ipCode, { module: ipModule, exports: ipModule.exports, require });
+const ipSandbox = { parse: ipModule.exports.default };
 assert.equal(ipSandbox.parse('1.2.3.4:9888'), '1.2.3.4');
 assert.equal(ipSandbox.parse('[2001:db8::1]:9888'), '2001:db8::1');
 assert.equal(ipSandbox.parse('2001:db8::1'), '2001:db8::1');

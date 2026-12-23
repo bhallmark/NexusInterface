@@ -10,20 +10,30 @@ import {
   ProfileStatus,
   StakeInfo,
 } from 'lib/api';
-import { coreConnectedAtom, multiUserAtom, liteModeAtom } from 'lib/coreInfo';
+import {
+  coreConnectedAtom,
+  multiUserAtom,
+  liteModeAtom,
+  isSynchronized,
+} from 'lib/coreInfo';
 import {
   openModal,
   isModalOpen,
   showBackgroundTask,
   showNotification,
+  modalsAtom,
 } from 'lib/ui';
+import log from 'electron-log';
 import { confirm } from 'lib/dialog';
+import { readSavedLogin, rememberLogin, forgetLogin } from 'lib/savedLogin';
 import { updateSettings, settingsAtom, settingAtoms } from 'lib/settings';
 import jotaiQuery from 'utils/jotaiQuery';
 import LoginModal from 'components/LoginModal';
 import NewUserModal from 'components/NewUserModal';
 import { BackgroundTaskProps } from 'components/BackgroundTask';
 import UT from './usageTracking';
+import { confirmSmallStake } from 'lib/stakeSize';
+import { formatNumber } from 'lib/intl';
 
 __ = __context('User');
 
@@ -31,35 +41,106 @@ export const logIn = async ({
   username,
   password,
   pin,
+  auto = false,
 }: {
   username: string;
   password: string;
   pin: string;
+  auto?: boolean;
 }) => {
   const { session: sessionId } = await callAPI('sessions/create/local', {
     username,
     password,
     pin,
   });
+  //a user picked earlier in Switch user must not stay the active one
+  store.set(selectedSessionIdAtom, sessionId);
 
   await userStatusQuery.refetch();
-  await unlockUser({ pin, sessionId });
+  try {
+    await unlockUser({ pin, sessionId, auto });
+  } catch (err) {
+    //a session left locked would stop the auto login retry
+    await callAPI('sessions/terminate/local', { session: sessionId }).catch(
+      () => {}
+    );
+    store.set(selectedSessionIdAtom, null);
+    await userStatusQuery.refetch();
+    throw err;
+  }
+
+  if (store.get(settingsAtom).stayLoggedIn) {
+    try {
+      await rememberLogin({ username, password, pin });
+    } catch (err) {
+      log.error('SavedLogin - cannot save the login', err);
+    }
+  }
 
   UT.LogIn();
   return { username, sessionId };
 };
 
+const autoLoginRetrySeconds = 30;
+let autoLoginRunning = false;
+
+/** Logs the saved user back in after the core lost its session (restart, crash) */
+async function autoLogIn() {
+  if (autoLoginRunning || !store.get(settingsAtom).stayLoggedIn) return false;
+  autoLoginRunning = true;
+  try {
+    const login = await readSavedLogin();
+    if (!login) return false;
+    try {
+      await logIn({ ...login, auto: true });
+    } catch (err: any) {
+      //-139 = invalid credentials, the password or PIN was changed... a syncing core can give it too
+      if (err?.code === -139 && isSynchronized()) {
+        await forgetLogin();
+        showNotification(
+          __('The saved login no longer works. Please log in again.'),
+          'error'
+        );
+      } else {
+        log.warn('SavedLogin - auto login failed, will retry', err?.message);
+      }
+      return false;
+    }
+    log.info('SavedLogin - logged in again after the core lost the session');
+    store.set(modalsAtom, (modals) =>
+      modals.filter(({ component }) => component !== LoginModal)
+    );
+    showNotification(
+      __('Logged in again as %{username}', { username: login.username }),
+      'success'
+    );
+    return true;
+  } finally {
+    autoLoginRunning = false;
+  }
+}
+
 export const logOut = async () => {
-  const sessions = store.get(sessionsQuery.valueAtom);
-  if (sessions) {
-    await Promise.all([
-      Object.keys(sessions).map((session) => {
-        callAPI('sessions/terminate/local', { session });
-      }),
-    ]);
+  await forgetLogin();
+  //a remote core can hold other wallets' sessions, end only this wallet's
+  const sessions = store.get(settingsAtom).manualDaemon
+    ? null
+    : store.get(sessionsQuery.valueAtom);
+  const activeSession = store.get(activeSessionIdAtom);
+  if (!sessions && activeSession) {
+    await callAPI('sessions/terminate/local', { session: activeSession }).catch(
+      () => {}
+    );
+  } else if (sessions) {
+    await Promise.all(
+      sessions.map(({ session }) =>
+        callAPI('sessions/terminate/local', { session }).catch(() => {})
+      )
+    );
   } else {
     await callAPI('sessions/terminate/local');
   }
+  store.set(selectedSessionIdAtom, null);
   queryClient.clear();
   userStatusQuery.refetch();
   UT.LogOut();
@@ -196,20 +277,41 @@ export const usernameAtom = atom((get) => {
 });
 
 export function prepareSessionInfo() {
+  //the core can answer before it accepts a login, so keep trying while logged out
+  setInterval(() => {
+    if (
+      store.get(coreConnectedAtom) &&
+      store.get(userStatusQuery.valueAtom) === null
+    ) {
+      autoLogIn();
+    }
+  }, autoLoginRetrySeconds * 1000);
+
   subscribe(coreConnectedAtom, async (coreConnected) => {
     if (coreConnected) {
-      const userStatus = await queryClient.ensureQueryData({
-        queryKey: ['userStatus', store.get(activeSessionIdAtom)],
-        queryFn: () => getUserStatus(store.get(activeSessionIdAtom)),
-      });
+      const queryKey = ['userStatus', store.get(activeSessionIdAtom)];
+      let userStatus;
+      try {
+        userStatus = await queryClient.fetchQuery({
+          queryKey,
+          queryFn: () => getUserStatus(store.get(activeSessionIdAtom)),
+        });
+      } catch (err) {
+        //a core that just came back can fail the first call, the retry timer goes on
+        userStatus = queryClient.getQueryData(queryKey);
+        if (userStatus === undefined) return;
+      }
       // Query has just finished, userStatusQuery and loggedInAtom haven't been updated yet
       const loggedIn = !!userStatus;
-      const { locale, firstCreateNewUserShown } = store.get(settingsAtom);
+      if (!loggedIn && (await autoLogIn())) return;
+      const { locale, firstCreateNewUserShown, pendingRegistration } =
+        store.get(settingsAtom);
       // The wallet will have to refresh after language is chosen
       // So NewUser modal shouldn't be visible now
       if (
         locale &&
         !loggedIn &&
+        !pendingRegistration &&
         !isModalOpen(LoginModal) &&
         !isModalOpen(NewUserModal)
       ) {
@@ -258,10 +360,22 @@ export const stakingAtom = atom(
   (get) => !!get(stakeInfoQuery.valueAtom)?.staking
 );
 
-async function shouldUnlockStaking() {
+//Start staking restarted the core and logged the user out, the next login must still unlock staking
+//only for the user who asked, another user logging in next must not start staking
+let stakingRequested: string | false = false;
+export const requestStakingOnNextLogin = (genesis: string | undefined) => {
+  stakingRequested = genesis || false;
+};
+
+async function shouldUnlockStaking(auto = false) {
   const { enableStaking, dontAskToStartStaking } = store.get(settingsAtom);
   if (store.get(liteModeAtom) || store.get(multiUserAtom) || !enableStaking) {
     return false;
+  }
+  if (stakingRequested) {
+    const requestedHere = stakingRequested === store.get(userGenesisAtom);
+    stakingRequested = false;
+    if (requestedHere) return true;
   }
 
   const stakeInfo = await queryClient.ensureQueryData<StakeInfo | null>({
@@ -271,6 +385,8 @@ async function shouldUnlockStaking() {
   if (!stakeInfo?.new) {
     return true;
   }
+  //nobody is there to answer the question after an auto login
+  if (auto) return false;
 
   const startStakingAsked = store.get(startStakingAskedAtom);
   if (
@@ -288,7 +404,7 @@ async function shouldUnlockStaking() {
             {__(
               'You have %{amount} NXS in your trust account and can start staking now.',
               {
-                amount: stakeInfo.balance,
+                amount: formatNumber(stakeInfo.balance, 6),
               }
             )}
           </p>
@@ -325,7 +441,8 @@ async function shouldUnlockStaking() {
     if (checkboxRef.current?.checked) {
       updateSettings({ dontAskToStartStaking: true });
     }
-    if (accepted) {
+    //the first Genesis locks the whole trust balance, so warn about a small one here too
+    if (accepted && (await confirmSmallStake(stakeInfo.balance))) {
       return true;
     }
   }
@@ -336,11 +453,13 @@ async function shouldUnlockStaking() {
 async function unlockUser({
   pin,
   sessionId,
+  auto = false,
 }: {
   pin: string;
   sessionId?: string;
+  auto?: boolean;
 }) {
-  const unlockStaking = await shouldUnlockStaking();
+  const unlockStaking = await shouldUnlockStaking(auto);
   const { enableMining } = store.get(settingsAtom);
   try {
     await callAPI('sessions/unlock/local', {

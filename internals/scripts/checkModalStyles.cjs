@@ -23,6 +23,7 @@ const mocks = {
   'utils/misc': { refs: () => undefined },
   'components/Overlay': ({ children }) => React.createElement(React.Fragment, null, children),
   'utils/themeStyles': load('src/shared/utils/themeStyles.js').default,
+  'context/modalLock': load('src/shared/context/modalLock.ts'),
 };
 const Modal = load('src/shared/components/Modal.tsx', mocks).default;
 const Button = load('src/shared/components/Button.tsx', mocks).default;

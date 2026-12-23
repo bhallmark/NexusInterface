@@ -2,7 +2,8 @@ import { settingsAtom } from 'lib/settings';
 import { coreConfigAtom } from 'lib/coreConfig';
 import { coreInfoQuery } from 'lib/coreInfo';
 import { Component } from 'react';
-import { isIP } from 'net';
+import { createPortal } from 'react-dom';
+import peerIP from 'utils/peerIP';
 import * as THREE from 'three';
 import { mapX } from './mapProjection';
 import styled from '@emotion/styled';
@@ -21,15 +22,31 @@ import themeStyles from 'utils/themeStyles';
 
 const MaxDisplayPoints = 64;
 
-// Accept IPv4, bare IPv6 and bracketed IPv6 endpoints without truncating IPv6.
-function peerIP(address) {
-  if (typeof address !== 'string') return '';
-  if (address.startsWith('[')) return address.slice(1, address.indexOf(']'));
-  return isIP(address) ? address : address.split(':')[0];
-}
 let peerSnapshot = null;
 let selfLocation = null;
 let selfLocationRequest = null;
+
+//the core knows its public address, so the local location database is enough; the web lookup is only the fallback
+const webLocationMaxAgeMs = 1800000;
+let webLocation = null;
+
+async function findSelfLocation() {
+  try {
+    const info = await callAPI('system/get/info');
+    const geo = info?.address && geoip.get(peerIP(String(info.address)));
+    if (geo?.location && Number.isFinite(geo.location.latitude) && Number.isFinite(geo.location.longitude)) {
+      return { lat: geo.location.latitude, lng: geo.location.longitude, name: geo.location.time_zone || geo.country?.names?.en, fromCore: true };
+    }
+  } catch (err) {}
+  if (webLocation && Date.now() - webLocation.at < webLocationMaxAgeMs) return webLocation.data;
+  const response = await fetch('http://ip-api.com/json/?fields=450', { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error('Self location unavailable');
+  const data = await response.json();
+  const lat = parseFloat(data.lat), lng = parseFloat(data.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error('Self location unavailable');
+  webLocation = { at: Date.now(), data: { lat, lng, name: data.timezone } };
+  return webLocation.data;
+}
 
 const peerCacheKey = () => {
   const settings = store.get(settingsAtom);
@@ -40,6 +57,23 @@ const peerCacheKey = () => {
       settings.manualDaemonApiPort, settings.manualDaemonApiPortSSL, systemInfo?.testnet]
     : [false, config?.ip, config?.apiSSL, config?.apiPort, config?.apiPortSSL, systemInfo?.testnet]);
 };
+
+__ = __context('Overview');
+
+const NodeTooltip = styled.div(({ theme }) => ({
+  position: 'fixed',
+  zIndex: 1000,
+  pointerEvents: 'none',
+  padding: '8px 12px',
+  borderRadius: 4,
+  fontSize: 13,
+  lineHeight: 1.5,
+  whiteSpace: 'nowrap',
+  background: theme.lower(theme.background, 0.3),
+  border: `1px solid ${theme.mixer(0.25)}`,
+  color: theme.foreground,
+  boxShadow: '0 2px 10px rgba(0,0,0,.5)',
+}));
 
 const GlobeContainer = styled.div(themeStyles([{
   position: 'fixed',
@@ -87,6 +121,10 @@ export default class Globe extends Component {
     this.curveRegistry = [];
     this.peerAddresses = null;
     this.peerPulses = [];
+    this.onMouseMove = this.onMouseMove.bind(this);
+    this.raycaster = new THREE.Raycaster();
+    this.mouse = new THREE.Vector2();
+    this.state = { hover: null };
   }
 
   /**
@@ -291,6 +329,15 @@ export default class Globe extends Component {
         },
         false
       );
+      context.canvas.addEventListener('mousemove', this.onMouseMove, false);
+      context.canvas.addEventListener(
+        'mouseleave',
+        () => {
+          this.mouseClient = null;
+          this.setState({ hover: null });
+        },
+        false
+      );
       this.threeRootElement.appendChild(renderer.domElement);
       window.addEventListener('resize', this.onWindowResize, false);
       this.resizeObserver = new ResizeObserver(this.onWindowResize);
@@ -469,6 +516,7 @@ export default class Globe extends Component {
         return {
           lat: GeoData.location.latitude,
           lng: GeoData.location.longitude,
+          peer: { type: peer.type, latency: peer.latency },
           params: {
             type: peer.type,
             outgoing: peer.outgoing,
@@ -481,18 +529,17 @@ export default class Globe extends Component {
       .filter(Boolean)
       .map((peer, i, array) => {
         ///Find out how many peers will be on pillar
-        let duplicateIndex = array
-          .map(
-            (internalPoint) =>
-              peer.lat === internalPoint.lat && peer.lng === internalPoint.lng
-          )
-          .filter((e) => e);
+        const here = array.filter(
+          (internalPoint) =>
+            peer.lat === internalPoint.lat && peer.lng === internalPoint.lng
+        );
 
         return {
           ...peer,
           params: {
             ...peer.params,
-            peerConnections: 1 + duplicateIndex.length,
+            peerConnections: here.length,
+            peers: here.map((internalPoint) => internalPoint.peer),
           },
         };
       })
@@ -506,8 +553,16 @@ export default class Globe extends Component {
         );
 
         // if not an internal duplicate and already exists
-        if (existIndex >= 0 && duplicateIndex === i) {
+        if (existIndex >= 0 && duplicateIndex === i &&
+            this.pointRegistry[existIndex].params.peerConnections === peer.params.peerConnections) {
+          this.pointRegistry[existIndex].params.peers = peer.params.peers;
           return this.pointRegistry[existIndex];
+        } else if (existIndex >= 0 && duplicateIndex === i) {
+          //node count changed: rebuild the pillar with its new height
+          this.allPoints.remove(this.pointRegistry[existIndex].pillar);
+          let newPoint = new Point(peer.lat, peer.lng, { ...peer.params, mapLayout: this.props.mapLayout });
+          this.allPoints.add(newPoint.pillar);
+          return newPoint;
         } else if (duplicateIndex === i) {
           let newPoint = new Point(peer.lat, peer.lng, { ...peer.params, mapLayout: this.props.mapLayout });
           this.allPoints.add(newPoint.pillar);
@@ -546,14 +601,10 @@ export default class Globe extends Component {
     if (selfIndex < 0 && !this.selfPointPending && !this.unmounted) {
       this.selfPointPending = true;
       if (!selfLocation && !selfLocationRequest) {
-        selfLocationRequest = fetch('http://www.geoplugin.net/json.gp')
-          .then((response) => response.json())
+        selfLocationRequest = findSelfLocation()
           .then((data) => {
-            if (!Number.isFinite(parseFloat(data.geoplugin_latitude)) ||
-                !Number.isFinite(parseFloat(data.geoplugin_longitude))) {
-              throw new Error('Self location unavailable');
-            }
-            selfLocation = data;
+            //the web fallback is asked again next time, the core may be ready by then
+            if (data.fromCore) selfLocation = data;
             return data;
           })
           .finally(() => { selfLocationRequest = null; });
@@ -562,11 +613,11 @@ export default class Globe extends Component {
         .then((data) => {
           if (this.unmounted) return;
           let self = new Point(
-            parseFloat(data.geoplugin_latitude),
-            parseFloat(data.geoplugin_longitude),
+            data.lat,
+            data.lng,
             {
               color: new Color(this.props.pillarColor).negate().rgb().string(),
-              name: data.geoplugin_timezone,
+              name: data.name,
               type: 'SELF',
               mapLayout: this.props.mapLayout,
               peerConnections: 1.5,
@@ -672,9 +723,9 @@ export default class Globe extends Component {
       .filter((arc) => {
         if (
           (arc.pointOne.lat === deadPoint.lat &&
-            arc.pointOne.lat === deadPoint.lat) ||
+            arc.pointOne.lng === deadPoint.lng) ||
           (arc.pointTwo.lat === deadPoint.lat &&
-            arc.pointTwo.lat === deadPoint.lat)
+            arc.pointTwo.lng === deadPoint.lng)
         )
           return arc;
       })
@@ -896,6 +947,9 @@ export default class Globe extends Component {
     // drawing so a frame never uses the previous container's camera sizing.
     if (this.props.modern) this.resizeGlobe();
     this.controls.update();
+    //the globe turns under a still mouse, so check the hover now and then
+    this.frameCount = (this.frameCount || 0) + 1;
+    if (this.mouseClient && this.frameCount % 10 === 0) this.updateHover();
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -905,11 +959,78 @@ export default class Globe extends Component {
    * @returns {JSX} JSX
    * @memberof Globe
    */
+  onMouseMove(event) {
+    this.mouseClient = { x: event.clientX, y: event.clientY };
+    this.updateHover();
+  }
+
+  updateHover() {
+    if (!this.camera || !this.allPoints || !this.mouseClient || !this.renderer) return;
+    const { x, y } = this.mouseClient;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = ((x - rect.left) / rect.width) * 2 - 1;
+    this.mouse.y = -((y - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    const hits = this.raycaster.intersectObjects(this.allPoints.children, true);
+    let point = null;
+    for (const hit of hits) {
+      for (let obj = hit.object; obj && !point; obj = obj.parent) {
+        point = this.pointRegistry.find((p) => p.pillar === obj) || null;
+      }
+      if (point) break;
+    }
+    if (!point) {
+      if (this.state.hover) this.setState({ hover: null });
+      return;
+    }
+    const hover = this.state.hover;
+    if (hover && hover.point === point && hover.x === x && hover.y === y) return;
+    this.setState({ hover: { x, y, point } });
+  }
+
   render() {
     return (
       <GlobeContainer>
         <div ref={(element) => (this.threeRootElement = element)} />
+        {this.state?.hover &&
+          createPortal(<NodeInfo {...this.state.hover} />, document.body)}
       </GlobeContainer>
     );
   }
+}
+
+function NodeInfo({ x, y, point }) {
+  const { params } = point;
+  const style = { left: x + 14, top: y + 14 };
+  if (params.type === 'SELF') {
+    return (
+      <NodeTooltip style={style}>
+        <div><strong>{__('Your wallet')}</strong></div>
+        {!!params.name && <div>{params.name}</div>}
+      </NodeTooltip>
+    );
+  }
+  const peers = params.peers || [];
+  const versions = [...new Set(peers.map((peer) => peer.type).filter(Boolean))];
+  const latencies = peers.map((peer) => peer.latency).filter((l) => l > 0 && l < 100000);
+  const latency = latencies.length
+    ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
+    : null;
+  return (
+    <NodeTooltip style={style}>
+      <div><strong>{params.name || __('Unknown location')}</strong></div>
+      <div>
+        {__('%{smart_count} node |||| %{smart_count} nodes', peers.length || params.peerConnections || 1)}
+        {' ('}
+        {params.outgoing ? __('outgoing') : __('incoming')}
+        {')'}
+      </div>
+      {versions.map((version) => (
+        <div key={version} className="dim">{version}</div>
+      ))}
+      {latency !== null && (
+        <div className="dim">{__('Latency %{ms} ms', { ms: latency })}</div>
+      )}
+    </NodeTooltip>
+  );
 }

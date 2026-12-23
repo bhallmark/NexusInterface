@@ -1,6 +1,6 @@
 import { atom, useAtomValue } from 'jotai';
 import { store } from 'lib/store';
-import { callAPI, CoreInfo } from 'lib/api';
+import { callAPI, CoreInfo, PeerInfo } from 'lib/api';
 import { settingAtoms } from 'lib/settings';
 import jotaiQuery from 'utils/jotaiQuery';
 
@@ -21,9 +21,11 @@ export const coreInfoQuery = jotaiQuery<CoreInfo>({
     retryDelay: (attempt) => 500 + attempt * 1000,
     staleTime: 600000, // 10 minutes
     refetchInterval: 10000, // 10 seconds
+    //core health and staking status need it while the window is hidden or covered too
+    refetchIntervalInBackground: true,
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
-    placeholderData: (previousData) => previousData,
+    //no placeholder: after a switch between local and remote core the old core's data must not show
   }),
 });
 
@@ -35,8 +37,15 @@ export const liteModeAtom = atom(
   (get) => get(coreInfoQuery.valueAtom)?.litemode
 );
 
+/** Set by lib/coreHealth when the core stopped taking blocks while peers are ahead */
+export const coreStuckAtom = atom<{
+  blocks: number;
+  network: number;
+  since: number;
+} | null>(null);
+
 export const synchronizedAtom = atom(
-  (get) => !get(coreInfoQuery.valueAtom)?.syncing
+  (get) => !get(coreInfoQuery.valueAtom)?.syncing && !get(coreStuckAtom)
 );
 
 export const blocksAtom = atom((get) => get(coreInfoQuery.valueAtom)?.blocks);
@@ -59,4 +68,15 @@ export const blockDateAtom = atom((get) => {
   const blocks = get(blocksAtom);
   if (!blocks) return null;
   return new Date();
+});
+
+/** Connected Tritium peers, used where the node list is shown */
+export const peersQuery = jotaiQuery<PeerInfo[]>({
+  condition: (get) => get(coreConnectedAtom),
+  getQueryConfig: () => ({
+    queryKey: ['peers'],
+    queryFn: () => callAPI('system/list/peers'),
+    staleTime: 30000,
+    refetchInterval: 30000,
+  }),
 });

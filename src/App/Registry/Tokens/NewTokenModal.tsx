@@ -30,10 +30,11 @@ function FeeMessage() {
   const decimals = useFieldValue('decimals');
   const name = useFieldValue('name');
   const tokenFee = createTokenFee(supply, decimals);
+  const hasName = !!String(name || '').trim();
   return <>
     <div>{__('Token creation fee: %{tokenfee} NXS', { tokenfee: tokenFee })}</div>
     <div>{__('Estimated token and name fees: %{total} NXS', {
-      total: tokenFee + (name ? createGlobalNameFee : 0),
+      total: tokenFee + (hasName ? createGlobalNameFee : 0),
     })}</div>
     <p>{__('Paid from your default NXS account. Network fees and optional DEX listing fees are additional.')}</p>
   </>;
@@ -48,6 +49,14 @@ const initialValues = {
 
 const isInteger = (value: any) =>
   !Number.isInteger(Number(value)) ? __('Must be an integer') : undefined;
+
+//the core takes 0 to 8 and uses 2 when none is given
+const decimalsCheck = (value: any) =>
+  value === undefined || value === null || String(value).trim() === ''
+    ? undefined
+    : /^\d$/.test(String(value).trim()) && +value <= 8
+    ? undefined
+    : __('Enter a whole number from 0 to 8');
 
 const positiveNumber = (value: any) =>
   value <= 0 ? __('Supply cannot be zero or negative') : undefined;
@@ -75,9 +84,7 @@ export default function NewTokenModal() {
                       labelNo: __('Cancel'),
                     });
 
-                    if (!confirmed) {
-                      throw { name: __('Add Name') };
-                    }
+                    if (!confirmed) return undefined;
                   }
 
                   if (listOnDex && !await confirm({ question: __('Create this token and list its token/NXS pair on the DEX?'), note: __('Listing publishes a separate on-chain asset record. Asset creation and network fees apply in addition to token creation fees. If listing cannot be submitted yet, enable it from Token Details after confirmation.'), labelYes: __('Continue'), labelNo: __('Cancel') })) return undefined;
@@ -148,7 +155,7 @@ export default function NewTokenModal() {
               <FormField connectLabel label={__('Token name')}>
                 <>
                   <SubLabel>
-                    {__('Global name fee: %{tokenFee} NXS (Optional)', {
+                    {__('A token name is a global name: %{tokenFee} NXS (Optional)', {
                       tokenFee: createGlobalNameFee,
                     })}
                   </SubLabel>
@@ -173,9 +180,9 @@ export default function NewTokenModal() {
               <FormField connectLabel label={__('Decimal')}>
                 <>
                   <SubLabel>
-                    {__('Amount of significant digits a token can have')}{' '}
+                    {__('Decimal places, from 0 to 8 (2 when empty)')}{' '}
                   </SubLabel>
-                  <Form.TextField name="decimals" placeholder={'4'} />
+                  <Form.TextField name="decimals" placeholder={'2'} validate={decimalsCheck} />
                 </>
               </FormField>
 

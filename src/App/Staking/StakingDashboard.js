@@ -1,9 +1,9 @@
 import { useAtomValue } from 'jotai';
 import { settingsAtom } from 'lib/settings';
-import { useCoreInfo } from 'lib/coreInfo';
-import { stakeInfoQuery, userStatusQuery, activeSessionIdAtom } from 'lib/session';
+import { useCoreInfo, useCoreConnected } from 'lib/coreInfo';
+import { stakingActionAtom, unstakePendingFor } from 'lib/staking';
+import { stakeInfoQuery, userStatusQuery, activeSessionIdAtom, userGenesisAtom } from 'lib/session';
 import { moduleLayout, modulePanel, moduleAction } from 'utils/moduleStyles';
-import { useState } from 'react';
 
 import styled from '@emotion/styled';
 import { fade, mix } from 'utils/color';
@@ -15,9 +15,21 @@ import AdjustStakeModal from 'components/AdjustStakeModal';
 import { openModal } from 'lib/ui';
 import { formatNumber, formatDateTime } from 'lib/intl';
 import ExplorerRankings from './ExplorerRankings';
+import StakeRewards from './StakeRewards';
+import StakingGuide from './StakingGuide';
+import { stakeSizeAdvice } from 'lib/stakeSize';
 import { finite, stakingStatus } from './dashboardData';
 
 __ = __context('User.Staking');
+
+const holdText = (seconds) => {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return hours || minutes
+    ? __('%{hours} h %{minutes} min', { hours, minutes })
+    : __('less than a minute');
+};
 
 const Dashboard = styled.div(({ theme }) => ({
   maxWidth: 1600, margin: '0 auto', padding: theme.modern ? 0 : 20,
@@ -34,6 +46,10 @@ const Dashboard = styled.div(({ theme }) => ({
   '.dot': { width: 10, height: 10, flexShrink: 0, borderRadius: '50%', background: theme.mixer(0.45) },
   '.dot[data-active="true"]': { background: theme.primary, boxShadow: `0 0 16px ${theme.primary}` },
   '.actions': { display: 'flex', gap: 12, flexWrap: 'wrap', button: { minHeight: 44, borderRadius: 12 } },
+  '.guide': { marginTop: 20, borderLeft: `3px solid ${theme.primary}`, h2: { fontSize: 20, marginTop: 4 }, '.actions': { marginTop: 16 } },
+  '.guide[data-advice="tooSmall"]': { borderLeftColor: theme.danger },
+  '.guide[data-advice="slow"]': { borderLeftColor: mix(theme.primary, theme.danger, 0.5) },
+  '.steps': { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12, listStyle: 'none', padding: 0, margin: '16px 0 0', li: { padding: 16, borderRadius: 14, background: theme.mixer(0.025), border: `1px solid ${theme.mixer(0.12)}`, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, span: { color: theme.mixer(0.72), lineHeight: 1.6 } }, 'li[data-done="true"]': { borderColor: theme.primary } },
   '.metrics': { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16, margin: '20px 0' },
   '.metric-value': { display: 'block', fontSize: 'clamp(28px, 2.6vw, 40px)', fontWeight: 500, letterSpacing: '-.04em', marginTop: 20, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' },
   '.metrics .card': { position: 'relative', overflow: 'hidden', '&::before': { content: '""', display: 'block', width: 28, height: 3, background: theme.primary, borderRadius: 4, marginBottom: 18 } },
@@ -49,6 +65,8 @@ const Dashboard = styled.div(({ theme }) => ({
   '.rank-grid': { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, marginTop: 20 },
   '.rank': { padding: 24, borderRadius: 14, background: theme.mixer(0.025), border: `1px solid ${theme.mixer(0.12)}`, display: 'flex', flexDirection: 'column', gap: 16, fontSize: 13, strong: { fontSize: 28, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }, a: { alignSelf: 'flex-start', marginTop: 'auto' } },
   '.notice': { padding: '14px 18px', marginTop: 20, borderRadius: 12, border: `1px solid ${theme.mixer(0.12)}`, background: theme.mixer(0.04), color: theme.mixer(0.8), fontSize: 13, lineHeight: 1.7 },
+  '.reward-row': { width: '100%', background: 'none', border: 0, borderBottom: `1px solid ${theme.mixer(0.12)}`, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer', '&:hover': { color: theme.primary } },
+  '.notice.error': { color: theme.danger, borderColor: fade(theme.danger, 0.6) },
   '@media (max-width: 950px)': { '.details': { gridTemplateColumns: 'minmax(0, 1fr)' } },
   '@media (max-width: 520px)': { '.rank-grid': { gridTemplateColumns: 'minmax(0, 1fr)' }, '.actions': { width: '100%', button: { flex: 1 } }, '.status': { fontSize: 22 } },
 }), ({ theme }) => theme.modern && ({
@@ -85,7 +103,7 @@ const Dashboard = styled.div(({ theme }) => ({
   '@media (max-width: 520px)': { '.card': { padding: 16 }, '.metrics': { gridTemplateColumns: 'minmax(0, 1fr)' }, '.status': { fontSize: 17 }, '.rank-grid': { gridTemplateColumns: 'minmax(0, 1fr)' } },
 }));
 
-const number = (value, digits = 2) => finite(value) ? formatNumber(value, digits) : '—';
+const number = (value, digits = 2) => finite(value) ? formatNumber(value, digits) : '-';
 
 function Metric({ label, value, unit, note }) {
   return <div className="card"><span className="label">{label}</span><strong className="metric-value">{value}<span className="unit">{unit}</span></strong><p>{note}</p></div>;
@@ -98,17 +116,24 @@ function Weight({ label, value, note }) {
   </div>;
 }
 
-export default function StakingDashboard({ onStart, onStop }) {
-  const info = stakeInfoQuery.use() || {};
+export default function StakingDashboard({ onStart, onStop, onKeep }) {
+  const rawInfo = stakeInfoQuery.use();
+  const info = rawInfo || {};
   const system = useCoreInfo();
   const settings = useAtomValue(settingsAtom);
   const status = userStatusQuery.use();
   const session = useAtomValue(activeSessionIdAtom);
-  const [busy, setBusy] = useState(false);
-  const state = stakingStatus(info, system, settings, status);
+  const action = useAtomValue(stakingActionAtom);
+  const coreConnected = useCoreConnected();
+  const genesis = useAtomValue(userGenesisAtom);
+  const unstaking = unstakePendingFor(settings.stopStakingAfterUnstake, genesis);
+  const busy = !!action || !coreConnected;
+  //the core answers -70 (no trust account) as null
+  const state = rawInfo === null && system ? 'notrust' : stakingStatus(info, system, settings, status);
+  const waitingForGenesis = !!info.new && !!info.staking && info.balance > 0;
   const labels = {
     on: __('Staking is on'), off: __('Staking is off'), syncing: __('Waiting for synchronization'),
-    locked: __('Staking is locked'), hold: __('Stake is on hold'), offline: __('Core is disconnected'), unavailable: __('Staking data unavailable'),
+    locked: __('Staking is locked'), hold: __('Stake is on hold'), offline: __('Core is disconnected'), unavailable: __('Staking data unavailable'), notrust: __('No trust account'),
   };
   const descriptions = {
     on: info.pooled ? __('Your wallet is participating in pooled staking.') : __('Your wallet is participating in Nexus Proof of Stake.'),
@@ -117,27 +142,34 @@ export default function StakingDashboard({ onStart, onStop }) {
     hold: __('The trust account must finish its holding period before it can stake.'),
     offline: __('Connect to your Core to see live staking data.'),
     unavailable: __('Waiting for staking information from your Core.'),
+    notrust: __('The core found no trust account for this user, so staking is not possible.'),
+    locked: __('Start staking asks for your PIN to unlock staking for this login.'),
   };
   const ready = !!system && typeof info.staking === 'boolean';
-  const run = async (action) => { setBusy(true); try { await action(); } finally { setBusy(false); } };
+  const actionLabels = { starting: __('Starting...'), stopping: __('Stopping...'), unstaking: __('Requesting unstake...') };
   return <Dashboard>
     <section className="card hero">
       <div className="staking-heading"><div><div className="eyebrow">{__('Nexus Proof of Stake')}</div>
-        <div className="status" role="status"><span className="dot" data-active={state === 'on'} />{labels[state]}</div>
+        <div className="status" role="status"><span className="dot" data-active={state === 'on'} />{action ? actionLabels[action] : !coreConnected && system ? __('Core restarting...') : labels[state]}</div>
         {descriptions[state] && <p>{descriptions[state]}</p>}
       </div></div>
       <div className="actions">
-        {!info.new && <Button disabled={!ready || busy || (!info.stake && !info.balance)} onClick={() => openModal(AdjustStakeModal)}>{__('Adjust stake')}</Button>}
-        <Button skin={info.staking ? 'default' : 'primary'} disabled={!ready || busy} onClick={() => run(info.staking ? onStop : onStart)}>{busy ? __('Please wait…') : info.staking ? __('Stop staking') : __('Start staking')}</Button>
+        {!info.new && <Button disabled={!ready || busy || unstaking || (!info.stake && !info.balance)} onClick={() => openModal(AdjustStakeModal)}>{__('Adjust stake')}</Button>}
+        {unstaking && <Button disabled={!ready || busy} onClick={onKeep}>{__('Keep my stake')}</Button>}
+        <Button skin={info.staking || (!info.stake && stakeSizeAdvice(info.balance || 0) === 'tooSmall') ? 'default' : 'primary'} disabled={!ready || busy} onClick={info.staking ? onStop : onStart}>{action ? __('Please wait...') : info.staking ? (unstaking ? __('Stop now') : __('Stop staking')) : __('Start staking')}</Button>
       </div>
-      {info.new && <div className="notice">{__('New trust account: waiting for your first Genesis staking transaction. Keep the trust balance unchanged during the initial holding period.')}</div>}
+      {unstaking && <div className={info.staking ? 'notice' : 'notice error'}>{info.staking
+        ? (settings.manualDaemon ? __('Unstaking: your stake returns with the next Trust transaction, then restart the remote core without staking') : __('Unstaking: staking stops by itself after the next Trust transaction returns your stake'))
+        : __('Unstake is pending, but it only completes while staking runs. Start staking to finish it')}</div>}
+      {waitingForGenesis && <div className="notice">{__('New trust account: waiting for your first Genesis staking transaction. Keep the trust balance unchanged during the initial holding period.')}</div>}
     </section>
-    {!!info.onhold && <div className="notice">{__('Holding time remaining')}: {number(info.holdtime, 0)} {__('seconds')}</div>}
+    {ready && !info.stake && !unstaking && <StakingGuide info={info} />}
+    {!!info.onhold && <div className="notice">{__('Holding time remaining')}: {holdText(info.holdtime)}</div>}
     <section className="metrics" aria-label={__('Staking metrics')}>
       <Metric label={__('Stake amount')} value={number(info.stake)} unit="NXS" note={__('Locked in your trust account for staking.')} />
       <Metric label={__('Stake rate')} value={number(info.stakerate, 3)} unit="%" note={__('Current annual staking reward rate.')} />
       <Metric label={__('Trust score')} value={number(info.trust, 0)} note={__('Raw trust score reported by your trust account.')} />
-      <Metric label={__('Available balance')} value={number(info.balance)} unit="NXS" note={info.new ? __('Balance awaiting the initial staking transaction.') : __('Unstaked balance in your trust account.')} />
+      <Metric label={__('Available balance')} value={number(info.balance)} unit="NXS" note={waitingForGenesis ? __('Balance awaiting the initial staking transaction.') : __('Unstaked balance in your trust account.')} />
     </section>
     <div className="details">
       <section className="card"><h2><Icon icon={chartIcon} aria-hidden="true" />{__('Staking weights')}</h2><p>{__('Live nPoS indicators reported by your node.')}</p>
@@ -148,13 +180,16 @@ export default function StakingDashboard({ onStart, onStop }) {
       <section className="card stake-management"><h2><Icon icon={settingsIcon} aria-hidden="true" />{__('Stake management')}</h2>
         <div className="balance-row"><span>{__('Locked stake')}</span><strong>{number(info.stake, 6)} NXS</strong></div>
         <div className="balance-row"><span>{__('Available in trust')}</span><strong>{number(info.balance, 6)} NXS</strong></div>
-        <div className="balance-row"><span>{__('Pending adjustment')}</span><strong>{info.change ? `${info.amount > 0 ? '+' : ''}${number(info.amount, 6)} NXS` : ready ? __('None') : '—'}</strong></div>
+        <div className="balance-row"><span>{__('Pending adjustment')}</span><strong>{info.change ? `${info.amount > 0 ? '+' : ''}${number(info.amount, 6)} NXS` : ready ? __('None') : '-'}</strong></div>
         {!!info.change && <p>{__('Applied when your next Trust transaction is minted.')}
           {finite(info.requested) && <><br />{__('Requested at')}: {formatDateTime(info.requested * 1000)}</>}
-          {!!info.expires && <><br />{__('Expires at')}: {formatDateTime(info.expires * 1000)}</>}
+          {!!info.expires && (info.expires * 1000 < Date.now()
+            ? <><br /><strong>{__('Expired, will not be applied')}</strong></>
+            : <><br />{__('Expires at')}: {formatDateTime(info.expires * 1000)}</>)}
         </p>}
-        <div className="stake-notice-slot"><div className="notice">{__('Stopping staking does not unlock your stake. To release it, adjust your stake to zero and keep staking until the change is processed.')}</div></div>
+        <div className="stake-notice-slot"><div className="notice">{__('Stopping staking does not unlock your stake by itself. Stop staking offers to unstake first: staking then goes on until the next Trust transaction returns your stake, and stops by itself.')}</div></div>
       </section>
+      <StakeRewards />
       <section className="card" style={{ gridColumn: '1 / -1' }}><ExplorerRankings key={`${session}:${system?.testnet || 0}`} address={info.address} mainnet={!!system && !system.testnet && !system.private} /></section>
     </div>
   </Dashboard>;

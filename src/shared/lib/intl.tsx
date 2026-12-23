@@ -16,6 +16,7 @@ export type Locale =
   | 'es'
   | 'fi'
   | 'fr'
+  | 'hr'
   | 'ja'
   | 'ko'
   | 'no'
@@ -35,6 +36,7 @@ export const locales: Locale[] = [
   'es',
   'fi',
   'fr',
+  'hr',
   'ja',
   'ko',
   'no',
@@ -236,6 +238,15 @@ export const formatDateTime = (
   date: Date | number,
   options: Intl.DateTimeFormatOptions
 ) => (date ? new Intl.DateTimeFormat(locale, options).format(date) : 'Invalid');
+
+//adds the year to a short date format when the date is not in the current year
+export const withYearIfOld = (
+  date: Date | number,
+  options: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormatOptions =>
+  new Date(date).getFullYear() === new Date().getFullYear()
+    ? options
+    : { ...options, year: 'numeric' };
 
 const relativeTimeUnit = [
   [1000, 'second'],

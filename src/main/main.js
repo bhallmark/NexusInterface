@@ -23,6 +23,12 @@ import {
   setAllowPrerelease,
 } from './updater';
 import { proxyRequest } from './modules';
+import {
+  savedLoginAvailable,
+  writeSavedLogin,
+  readSavedLogin,
+  clearSavedLogin,
+} from './savedLogin';
 
 let mainWindow;
 global.forceQuit = false;
@@ -76,20 +82,36 @@ ipcMain.handle('serve-module-files', (event, ...args) =>
 // Core
 ipcMain.handle('check-core-exists', async () => await coreBinaryExists());
 ipcMain.handle('check-core-running', async () => await isCoreRunning());
-ipcMain.handle('start-core', (event, ...args) => startCore(...args));
-ipcMain.handle('kill-core-process', async () => await killCoreProcess());
-ipcMain.handle(
-  'execute-core-command',
-  async (event, command) => await executeCommand(command)
-);
+ipcMain.handle('start-core', (event, ...args) => {
+  if (!fromWallet(event)) throw new Error('Not allowed');
+  return startCore(...args);
+});
+ipcMain.handle('kill-core-process', async (event) => {
+  if (!fromWallet(event)) throw new Error('Not allowed');
+  return await killCoreProcess();
+});
+ipcMain.handle('execute-core-command', async (event, command) => {
+  if (!fromWallet(event)) throw new Error('Not allowed');
+  return await executeCommand(command);
+});
 
 // Auto update
-ipcMain.handle('check-for-updates', (event, ...args) =>
-  autoUpdater.checkForUpdates(...args)
-);
-ipcMain.handle('quit-and-install-update', (event, ...args) =>
-  autoUpdater.quitAndInstall(...args)
-);
+ipcMain.handle('check-for-updates', async () => {
+  //the full result holds a promise and a cancellation token, which IPC cannot clone
+  const result = await autoUpdater.checkForUpdates();
+  return result
+    ? {
+        updateInfo: result.updateInfo,
+        isUpdateAvailable: result.isUpdateAvailable,
+      }
+    : null;
+});
+ipcMain.handle('quit-and-install-update', () => {
+  //window close is normally prevented, the updater has to be able to quit the app
+  mainWindow?.removeAllListeners('close');
+  //silent install and start the wallet again, so an unattended wallet comes back by itself
+  autoUpdater.quitAndInstall(true, true);
+});
 ipcMain.handle('set-allow-prerelease', (event, value) =>
   setAllowPrerelease(value)
 );
@@ -108,6 +130,26 @@ ipcMain.on('get-file-server-domain', (event) => {
 
 // Modules
 ipcMain.handle('proxy-request', (event, ...params) => proxyRequest(...params));
+
+// Saved login, only for the wallet window, never for module webviews
+//mainWindow is set only after createWindow returns, the page can call before that (dev tools install)
+const fromWallet = (event) =>
+  mainWindow
+    ? event.sender === mainWindow.webContents
+    : event.sender.getType() === 'window';
+ipcMain.handle('saved-login-available', (event) =>
+  fromWallet(event) ? savedLoginAvailable() : false
+);
+ipcMain.handle('saved-login-write', (event, login) => {
+  if (!fromWallet(event)) throw new Error('Not allowed');
+  writeSavedLogin(login);
+});
+ipcMain.handle('saved-login-read', (event) =>
+  fromWallet(event) ? readSavedLogin() : null
+);
+ipcMain.handle('saved-login-clear', (event) => {
+  if (fromWallet(event)) clearSavedLogin();
+});
 
 // START RENDERER
 // =============================================================================

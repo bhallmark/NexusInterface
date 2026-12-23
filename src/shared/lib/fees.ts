@@ -1,12 +1,11 @@
 export const asset = (bytes: number) => 0.01 * bytes;
 
-const roundTo6DecimalPlaces = (number: number) =>
-  Math.round(number * 1000000) / 1000000;
-
 export const createTokenFee = (supply: number, decimal: number = 0) => {
-  const totalSupply = supply * Math.pow(10, decimal);
-  const fee = roundTo6DecimalPlaces((Math.log10(totalSupply) - 2) * 100);
-  return fee ? (fee <= 0 ? 1 : fee) : 1;
+  //as the core: 100 NXS for each whole digit of the supply in base units above 2, at least 1 NXS
+  const totalSupply = Number(supply) * Math.pow(10, Number(decimal) || 0);
+  const digits = Math.floor(Math.log10(totalSupply));
+  const fee = Number.isFinite(digits) ? (digits - 2) * 100 : 0;
+  return fee > 0 ? fee : 1;
 };
 
 export const createNamespaceFee = 1000;

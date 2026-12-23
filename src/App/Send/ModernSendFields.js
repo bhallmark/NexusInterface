@@ -175,20 +175,20 @@ export default function ModernSendFields({ accountOptions }) {
   const remainingAfterFee = remaining == null || fee == null ? null : remaining - (feeFromSource ? fee : 0);
   const feeInsufficient = fee > 0 && (!feeAccount || Number(feeAccount.balance) < fee + (feeFromSource ? total : 0));
   const feeExplanation = __('Most everyday Nexus transfers are free when at least 10 seconds have passed since your previous transaction. Faster transactions can incur a fee of 0.01 NXS per payment contract. Creating tokens, names, namespaces or data registers, and executing complex conditions, can also incur fees.');
-  const money = (amount) => amount == null ? '\u2014' : `${formatNumber(amount, account?.decimals ?? 6)} ${currency}`;
+  const money = (amount) => amount == null ? '-' : `${formatNumber(amount, account?.decimals ?? 6)} ${currency}`;
   const choices = Object.values(addressBook || {}).flatMap((contact) => (contact.addresses || []).filter((entry) => !entry.isMine).map((entry) => ({ address: entry.address, label: `${contact.name}${entry.label ? ` - ${entry.label}` : ''}` })));
-  const feeText = !source ? '\u2014' : fee == null ? __('Unavailable') : `${formatNumber(fee, 6)} NXS`;
+  const feeText = !source ? '-' : fee == null ? __('Unavailable') : `${formatNumber(fee, 6)} NXS`;
   const recipientNames = (values.recipients || []).map((recipient) => recipient.nameOrAddress || recipient.address).filter(Boolean);
   const recipientText = recipientNames.join(', ');
   const recipientPreview = recipientNames.map((name) => name.length > 14 ? `${name.slice(0, 6)}...${name.slice(-5)}` : name).join(', ');
   const feeInfo = <Tooltip.Trigger tooltip={feeExplanation} position="top"><button type="button" className="fee-info" aria-label={feeExplanation}><Icon icon={questionIcon} /></button></Tooltip.Trigger>;
   return <Workflow ref={workflowRef}>
-    <header className="send-heading"><div><h1>{__('Send NXS')}</h1><p>{__('Transfer NXS securely between accounts and addresses')}</p></div><Button type="button" className="reset-form" skin="primary" onClick={() => form.restart({ sendFrom: null, recipients: [getDefaultRecipient()], expiry: getDefaultExpiry(), advancedOptions: false })}><span aria-hidden="true">&#8630;</span>{__('Clear All')}</Button></header>
+    <header className="send-heading"><div><h1>{native || !source ? __('Send NXS') : __('Send %{token}', { token: currency })}</h1><p>{native || !source ? __('Transfer NXS securely between accounts and addresses') : __('Transfer %{token} securely between accounts and addresses', { token: currency })}</p></div><Button type="button" className="reset-form" skin="primary" onClick={() => form.restart({ sendFrom: null, recipients: [getDefaultRecipient()], expiry: getDefaultExpiry(), advancedOptions: false })}>{__('Clear All')}</Button></header>
     <div className="columns">
       <div className="card fields">
         <section className="step" id={`${id}-0`}>
           <h2><span className="number">01</span>{__('Source account')}</h2>
-          <div className="source"><label id={`${id}-source-label`}>{__('Send from')}</label><Form.Select aria-labelledby={`${id}-source-label`} name="sendFrom" skin="filled-inverted" options={accountOptions} placeholder={__('Select an account')} validate={required()} /><div className="source-balance">{__('Available balance')}<strong>{balance == null ? '\u2014' : <>{formatNumber(balance, account?.decimals ?? 6)} <span className="balance-unit">{currency}</span></>}</strong></div></div>
+          <div className="source"><label id={`${id}-source-label`}>{__('Send from')}</label><Form.Select aria-labelledby={`${id}-source-label`} name="sendFrom" skin="filled-inverted" options={accountOptions} placeholder={__('Select an account')} validate={required()} /><div className="source-balance">{__('Available balance')}<strong>{balance == null ? '-' : <>{formatNumber(balance, account?.decimals ?? 6)} <span className="balance-unit">{currency}</span></>}</strong></div></div>
         </section>
         <Form.FieldArray name="recipients" render={({ fields }) => <>
           <section className="step" id={`${id}-1`}>
@@ -216,10 +216,10 @@ export default function ModernSendFields({ accountOptions }) {
       <aside className="card summary">
         <h2><Icon icon={walletIcon} size={moduleLayout.sectionIconSize} />{__('Transaction preview')}</h2>
         <dl>
-          <div><dt>{__('Sending')}</dt><dd>{source && total > 0 ? money(total) : '\u2014'}</dd></div>
-          <div><dt>{__('Recipient')}</dt><Tooltip.Trigger tooltip={recipientText} position="top" align="end" maxWidth="min(360px, calc(100vw - 40px))" style={{ fontFamily: 'Consolas, monospace', textAlign: 'left', overflowWrap: 'anywhere', padding: '12px 16px' }}><dd className="recipient-preview">{recipientPreview || '\u2014'}</dd></Tooltip.Trigger></div>
+          <div><dt>{__('Sending')}</dt><dd>{source && total > 0 ? money(total) : '-'}</dd></div>
+          <div><dt>{__('Recipient')}</dt><Tooltip.Trigger tooltip={recipientText} position="top" align="end" maxWidth="min(360px, calc(100vw - 40px))" style={{ fontFamily: 'Consolas, monospace', textAlign: 'left', overflowWrap: 'anywhere', padding: '12px 16px' }}><dd className="recipient-preview">{recipientPreview || '-'}</dd></Tooltip.Trigger></div>
           <div><dt className="fee-label">{__('Network fee')}{feeInfo}</dt><dd>{feeText}</dd></div>
-          <div className="total"><dt>{__('Total to debit')}</dt><dd>{!source || fee == null || !total ? '\u2014' : native ? money(total + fee) : <>{money(total)} + {formatNumber(fee, 6)} NXS</>}</dd></div>
+          <div className="total"><dt>{__('Total to debit')}</dt><dd>{!source || fee == null || !total ? '-' : feeFromSource || !fee ? money(total + (feeFromSource ? fee : 0)) : <>{money(total)} + {formatNumber(fee, 6)} NXS</>}</dd></div>
           <div><dt>{__('Remaining balance')}</dt><dd>{money(remainingAfterFee)}</dd></div>
         </dl>
         {feeInsufficient && <p role="alert" className="error">{__('Your default NXS account has insufficient funds for the estimated fee.')}</p>}

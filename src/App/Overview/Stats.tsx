@@ -141,7 +141,12 @@ const StatsColumn = styled.div(themeStyles([{
 
 export default function Stats({ children, showingGlobe }) {
   const { modern } = useTheme();
-  const { overviewDisplay } = useAtomValue(settingsAtom);
+  const settings = useAtomValue(settingsAtom);
+  //mining stats are a classic only layout
+  const overviewDisplay =
+    modern && settings.overviewDisplay === 'miner'
+      ? 'standard'
+      : settings.overviewDisplay;
   const featuredTokenName = useAtomValue(themeAtom)?.featuredTokenName;
 
   if (overviewDisplay === 'none') {

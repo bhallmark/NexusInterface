@@ -6,7 +6,7 @@ import { moduleLayout, modulePanel } from 'utils/moduleStyles';
 
 import QuestionCircle from 'components/QuestionCircle';
 import TokenName from 'components/TokenName';
-import { balancesQuery } from 'lib/user';
+import { balancesQuery, nxsTotalBalance } from 'lib/user';
 import { formatNumber } from 'lib/intl';
 
 __ = __context('Transactions.Balances');
@@ -25,7 +25,7 @@ const BalanceCards = styled.div(({ theme }) => ({
 
 const BalancesColumn = styled.div(({ theme }) => ({
   gridArea: 'balances',
-  padding: '0 30px',
+  padding: '0 20px',
   margin: '20px 0',
   borderRight: `1px solid ${theme.mixer(0.125)}`,
   overflowY: 'auto',
@@ -55,11 +55,10 @@ const BalancesWrapper = styled.div(({ theme }) => ({
 const Line = styled.div<{ bold?: boolean }>(
   {
     marginTop: '.6em',
-    '&::after': {
-      content: '""',
-      display: 'block',
-      clear: 'both',
-    },
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: '0.6em',
   },
   ({ theme }) => theme.modern && ({
     display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '6px 12px',
@@ -75,25 +74,21 @@ const Line = styled.div<{ bold?: boolean }>(
 
 const Label = styled.div({
   whiteSpace: 'nowrap',
-  float: 'left',
-}, ({ theme }) => theme.modern && ({ float: 'none', whiteSpace: 'normal' }));
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  minWidth: 0,
+}, ({ theme }) => theme.modern && ({ whiteSpace: 'normal', overflow: 'visible' }));
 
 const Value = styled.div({
   whiteSpace: 'nowrap',
-  float: 'right',
-}, ({ theme }) => theme.modern && ({ float: 'none', whiteSpace: 'normal', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }));
+  flexShrink: 0,
+}, ({ theme }) => theme.modern && ({ flexShrink: 1, whiteSpace: 'normal', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }));
 
 export default function Balances() {
   const { modern } = useTheme();
   const [nxsBalances, tokenBalances] = balancesQuery.use() || [];
 
-  const total =
-    nxsBalances &&
-    nxsBalances.available +
-      nxsBalances.unclaimed +
-      nxsBalances.unconfirmed +
-      nxsBalances.stake +
-      nxsBalances.immature;
+  const total = nxsTotalBalance(nxsBalances);
 
   if (modern) {
     const pending = nxsBalances ? nxsBalances.unclaimed + nxsBalances.unconfirmed + nxsBalances.immature : null;
@@ -101,7 +96,7 @@ export default function Balances() {
       <div className="cards">{[
         [__('Total Balance'), total], [__('Available'), nxsBalances?.available],
         [__('Staked'), nxsBalances?.stake], [__('Pending'), pending],
-      ].map(([label, value]) => <div className="card" key={label}><div className="label">{label}</div><div className="value">{value == null ? '\u2014' : `${formatNumber(value, 6)} NXS`}</div></div>)}</div>
+      ].map(([label, value]) => <div className="card" key={label}><div className="label">{label}</div><div className="value">{value == null ? '-' : `${formatNumber(value, 6)} NXS`}</div></div>)}</div>
       {(!!pending || !!tokenBalances?.length) && <details>
         <summary>{__('Balance breakdown')}</summary>
         {!!nxsBalances && <div className="breakdown"><span>{__('Unclaimed')}: {formatNumber(nxsBalances.unclaimed, 6)} NXS</span><span>{__('Unconfirmed')}: {formatNumber(nxsBalances.unconfirmed, 6)} NXS</span><span>{__('Immature')}: {formatNumber(nxsBalances.immature, 6)} NXS</span></div>}

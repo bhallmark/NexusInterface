@@ -9,6 +9,31 @@ import { readJson, writeJson } from 'utils/json';
 
 const fileName = 'addressbook.json';
 const filePath = path.join(walletDataDir, fileName);
+export const addressBookBackupDir = path.join(walletDataDir, 'addressbook-backups');
+const keptBackups = 30;
+
+//one copy a day of the book as it was before the first change that day
+function dailyBackup() {
+  try {
+    if (!fs.existsSync(filePath)) return;
+    const json = readJson(filePath);
+    if (!json?.addressBook || !Object.keys(json.addressBook).length) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const target = path.join(addressBookBackupDir, `addressbook-${day}.json`);
+    if (fs.existsSync(target)) return;
+    fs.mkdirSync(addressBookBackupDir, { recursive: true });
+    fs.copyFileSync(filePath, target);
+    const old = fs
+      .readdirSync(addressBookBackupDir)
+      .filter((f) => /^addressbook-\d{4}-\d{2}-\d{2}\.json$/.test(f))
+      .sort()
+      .reverse()
+      .slice(keptBackups);
+    old.forEach((f) => fs.rmSync(path.join(addressBookBackupDir, f), { force: true }));
+  } catch (err) {
+    console.error('Address Book backup error: ', err);
+  }
+}
 
 const contactSchema = z.object({
   name: z.string(),
@@ -31,29 +56,58 @@ const addressBookSchema = z.record(z.string(), contactSchema);
 export type Contact = z.infer<typeof contactSchema>;
 export type AddressBook = z.infer<typeof addressBookSchema>;
 
+//empty optional fields (older saves wrote email: '' and timeZone: null) count as not set
+const dropEmptyFields = (contact: any) =>
+  contact && typeof contact === 'object'
+    ? Object.fromEntries(
+        Object.entries(contact).filter(
+          ([key, value]) => key === 'name' || (value !== '' && value !== null)
+        )
+      )
+    : contact;
+
 function loadAddressBookFromFile() {
   // TODO: deprecate genesis usage in address fields
-  if (fs.existsSync(filePath)) {
-    const json = readJson(filePath) || {};
-    if (json) {
-      try {
-        const parsedAddressBook = addressBookSchema.parse(json.addressBook);
-        if (json.addressbook) {
-          saveAddressBookToFile(parsedAddressBook);
-        }
-        return parsedAddressBook;
-      } catch (error) {
-        console.error('Address Book validation error: ', error);
-      }
+  if (!fs.existsSync(filePath)) {
+    writeJson(filePath, { addressBook: {} });
+    return {} as AddressBook;
+  }
+  const json = readJson(filePath);
+  const stored = json?.addressBook;
+  if (!stored || typeof stored !== 'object') {
+    if (json) backUpAddressBookFile();
+    writeJson(filePath, { addressBook: {} });
+    return {} as AddressBook;
+  }
+  const addressBook: AddressBook = {};
+  let skipped = false;
+  for (const [key, value] of Object.entries(stored)) {
+    const parsed = contactSchema.safeParse(dropEmptyFields(value));
+    if (parsed.success) {
+      addressBook[key] = parsed.data;
+    } else {
+      skipped = true;
+      console.error('Address Book validation error: ', key, parsed.error);
     }
   }
-  writeJson(filePath, {
-    addressBook: {},
-  });
-  return {} as AddressBook;
+  //never drop a contact silently, keep the file as it was
+  if (skipped) backUpAddressBookFile();
+  return addressBook;
+}
+
+function backUpAddressBookFile() {
+  try {
+    fs.copyFileSync(
+      filePath,
+      path.join(walletDataDir, `addressbook-backup-${Date.now()}.json`)
+    );
+  } catch (err) {
+    console.error('Address Book backup error: ', err);
+  }
 }
 
 function saveAddressBookToFile(addressBook: AddressBook) {
+  dailyBackup();
   return writeJson(filePath, { addressBook });
 }
 

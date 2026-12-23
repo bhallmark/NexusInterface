@@ -22,7 +22,8 @@ server.use('/modules', (req, res, next) => {
   }
 });
 
-const listener = server.listen(() => {
+//local only, module files are not served to the network
+const listener = server.listen(0, '127.0.0.1', () => {
   port = listener.address().port;
   log.info(`File server listening on port ${port}!`);
 });

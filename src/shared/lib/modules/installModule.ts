@@ -23,7 +23,8 @@ import { fetchGithubLatestRelease, getRepoId } from 'lib/github';
 __ = __context('Settings.Modules');
 
 // Temp directory for extracting module before installing
-const tempModuleDir = join(walletDataDir, '.temp_module');
+//each install unpacks into its own folder, a second download cannot swap the files of the first
+const tempModulePrefix = join(walletDataDir, '.temp_module-');
 const supportedExtensions = ['.zip'];
 
 /**
@@ -119,6 +120,7 @@ function doInstall(path: string) {
  * temp directory then continue to install from that directory.
  */
 export async function installModule(path: string) {
+  let tempModuleDir: string | undefined;
   try {
     if (!fs.existsSync(path)) {
       showNotification(__('Cannot find module'), 'error');
@@ -132,9 +134,7 @@ export async function installModule(path: string) {
         return;
       }
 
-      if (fs.existsSync(tempModuleDir)) {
-        await deleteDirectory(tempModuleDir, { recursive: true, force: true });
-      }
+      tempModuleDir = await fs.promises.mkdtemp(tempModulePrefix);
 
       if (path.endsWith('.zip')) {
         await extractZip(path, { dir: tempModuleDir });
@@ -165,6 +165,12 @@ export async function installModule(path: string) {
       note: err?.message,
     });
     return;
+  } finally {
+    if (tempModuleDir) {
+      deleteDirectory(tempModuleDir, { recursive: true, force: true }).catch(
+        () => {}
+      );
+    }
   }
 }
 
@@ -220,6 +226,9 @@ let downloadRequests: Record<string, ClientRequest | null> = {};
 export const getDownloadRequest = (moduleName: string) =>
   downloadRequests[moduleName];
 
+//the throttled progress update can fire after the download ended and must not bring the bar back
+const endedDownloads = new Set<string>();
+
 const updateDownloadProgress = throttled(
   ({
     moduleName,
@@ -232,6 +241,7 @@ const updateDownloadProgress = throttled(
     totalSize: number;
     downloadRequest: ClientRequest;
   }) => {
+    if (endedDownloads.has(moduleName)) return;
     downloadRequests[moduleName] = downloadRequest;
     store.set(moduleDownloadsAtom, (downloads) => ({
       ...downloads,
@@ -268,6 +278,12 @@ function download(
           return;
         }
 
+        if (response.statusCode !== 200) {
+          response.resume();
+          reject(new Error(`Download failed (HTTP ${response.statusCode})`));
+          return;
+        }
+
         const totalSize = parseInt(
           response.headers['content-length'] || '',
           10
@@ -275,6 +291,18 @@ function download(
 
         let downloaded = 0;
         const file = fs.createWriteStream(filePath);
+        //resolve only once the zip is fully on disk, not when the response ends
+        file
+          .on('finish', () => {
+            if (response.complete) {
+              resolve(filePath);
+            } else {
+              reject(new Error('Download was interrupted'));
+            }
+          })
+          .on('error', (err) => {
+            reject(err);
+          });
 
         response
           .on('data', (chunk) => {
@@ -285,9 +313,6 @@ function download(
               totalSize,
               downloadRequest,
             });
-          })
-          .on('close', () => {
-            resolve(filePath);
           })
           .on('error', (err) => {
             reject(err);
@@ -310,6 +335,21 @@ function download(
 interface Asset {
   name: string;
   browser_download_url: string;
+}
+
+const normalizeAssetName = (name: string) =>
+  name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+//newer module releases name the zip after the repo (nexus-invoice@1.2.0.zip for nexus_invoice)
+export function findModuleArchive(assets: Asset[], moduleName: string) {
+  const zips = assets.filter(({ name }) => name.endsWith('.zip'));
+  return (
+    zips.find(({ name }) => name.startsWith(moduleName)) ||
+    zips.find(({ name }) =>
+      normalizeAssetName(name).startsWith(normalizeAssetName(moduleName))
+    ) ||
+    (zips.length === 1 ? zips[0] : undefined)
+  );
 }
 
 async function downloadAsset({
@@ -351,6 +391,7 @@ export async function downloadAndInstall({
   releaseId: number | 'latest';
 }) {
   let filePath: string | null = null;
+  endedDownloads.delete(moduleName);
   try {
     store.set(moduleDownloadsAtom, (downloads) => ({
       ...downloads,
@@ -377,9 +418,7 @@ export async function downloadAndInstall({
         },
       }
     );
-    const asset = (releaseAssets as Asset[]).find(
-      ({ name }) => name.startsWith(moduleName) && name.endsWith('.zip')
-    );
+    const asset = findModuleArchive(releaseAssets as Asset[], moduleName);
     if (!asset) {
       openErrorDialog({
         message: __('Cannot find module archive file among assets'),
@@ -400,6 +439,7 @@ export async function downloadAndInstall({
       note: err?.message,
     });
   } finally {
+    endedDownloads.add(moduleName);
     downloadRequests[moduleName] = null;
     store.set(moduleDownloadsAtom, (downloads) => ({
       ...downloads,

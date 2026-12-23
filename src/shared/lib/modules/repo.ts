@@ -196,7 +196,8 @@ export async function isRepoFromNexus(repository: Repository | undefined) {
 
   if (owner === 'Nexusoft') return true;
 
-  const nexusOrgUsers = await getNexusOrgUsers();
+  //github refuses when rate limited, the module still loads, just not marked as from Nexus
+  const nexusOrgUsers = await getNexusOrgUsers().catch(() => null);
   if (!nexusOrgUsers) return false;
   else return nexusOrgUsers.includes(owner);
 }
@@ -206,20 +207,29 @@ export async function isRepoFromNexus(repository: Repository | undefined) {
  */
 export const getNexusOrgUsers = (() => {
   let nexusOrgUsers: string[];
+  //a refused request (GitHub rate limit) is not asked again for a while, every module would ask
+  let failedAt = 0;
+  const retryAfterMs = 600000;
   // Cache the ongoing request promise so it won't send another request
   // when the last one wasn't finished
   let promise: Promise<string[]> | null = null;
   return () => {
+    if (!nexusOrgUsers && Date.now() - failedAt < retryAfterMs) {
+      return Promise.reject(new Error('Nexusoft member list unavailable'));
+    }
     if (!promise) {
       promise = new Promise(async (resolve, reject) => {
         if (!nexusOrgUsers) {
           try {
-            const response = await getMembers('Nexusoft');
+            const response = await getMembers('Nexusoft', {
+              params: { per_page: 100 },
+            });
             nexusOrgUsers = response.data.map(
               (e: { login: string }) => e.login
             );
           } catch (err) {
             console.error(err);
+            failedAt = Date.now();
             return reject(err);
           } finally {
             // Signaling that the call has ended

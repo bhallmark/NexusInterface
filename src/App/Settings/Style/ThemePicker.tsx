@@ -37,7 +37,7 @@ function getName(theme) {
 export default function ThemePicker() {
   const theme = useAtomValue(themeAtom);
   const themeName = getName(theme);
-  const [customTheme, setCustomTheme] = useState<Partial<Theme>>({});
+  const [customTheme, setCustomTheme] = useState<Partial<Theme> | null>(null);
 
   return (
     <div>
@@ -103,7 +103,7 @@ export default function ThemePicker() {
           onClick={
             themeName !== 'custom'
               ? () => {
-                  setTheme(customTheme);
+                  if (customTheme) setTheme(customTheme);
                 }
               : undefined
           }

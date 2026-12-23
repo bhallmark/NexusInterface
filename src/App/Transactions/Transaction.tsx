@@ -8,6 +8,7 @@ import { openModal } from 'lib/ui';
 
 import TransactionDetailsModal from 'components/TransactionDetailsModal';
 import Contract from './Contract';
+import { useTxNote } from 'lib/txNotes';
 import { Transaction as TransactionType } from 'lib/api';
 
 __ = __context('Transactions');
@@ -25,6 +26,15 @@ const timeFormat: Intl.DateTimeFormatOptions = {
 };
 const dayFormat: Intl.DateTimeFormatOptions = { day: '2-digit' };
 const monthFormat: Intl.DateTimeFormatOptions = { month: 'short' };
+const monthYearFormat: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  year: 'numeric',
+};
+const shortTimeFormat: Intl.DateTimeFormatOptions = {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+};
 
 const TransactionComponent = styled.div<{ unconfirmed?: boolean }>(
   ({ theme }) => ({
@@ -99,6 +109,12 @@ const Month = styled.div({
   fontSize: 14,
 });
 
+const ShortTime = styled.div(({ theme }) => ({
+  fontSize: 12,
+  marginTop: 2,
+  color: theme.mixer(0.75),
+}));
+
 const TransactionRight = styled.div({
   flexBasis: 0,
   flexGrow: 1,
@@ -114,6 +130,7 @@ export default function Transaction({
   transaction: TransactionType;
 }) {
   const txTime = new Date(transaction.timestamp * 1000);
+  const note = useTxNote(transaction.txid);
 
   return (
     <TransactionComponent unconfirmed={!(transaction.confirmations > 0)}>
@@ -144,7 +161,15 @@ export default function Transaction({
           <ShortDate>
             <div>
               <Day>{formatDateTime(txTime, dayFormat)}</Day>
-              <Month>{formatDateTime(txTime, monthFormat)}</Month>
+              <Month>
+                {formatDateTime(
+                  txTime,
+                  txTime.getFullYear() === new Date().getFullYear()
+                    ? monthFormat
+                    : monthYearFormat
+                )}
+              </Month>
+              <ShortTime>{formatDateTime(txTime, shortTimeFormat)}</ShortTime>
             </div>
           </ShortDate>
         </TransactionDate>
@@ -154,6 +179,11 @@ export default function Transaction({
           transaction.contracts.map((contract, i) => (
             <Contract key={i} contract={contract} txid={transaction.txid} />
           ))}
+        {!!note && (
+          <div style={{ padding: '4px 12px 8px', fontSize: '.85em', fontStyle: 'italic', opacity: 0.8 }}>
+            {note}
+          </div>
+        )}
       </TransactionRight>
     </TransactionComponent>
   );

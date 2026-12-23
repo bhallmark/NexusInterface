@@ -1,4 +1,8 @@
 import { Fragment } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAtomValue } from 'jotai';
+import { userGenesisAtom } from 'lib/session';
+import { formatDateTime } from 'lib/intl';
 import styled from '@emotion/styled';
 import { useTheme } from '@emotion/react';
 import { fade } from 'utils/color';
@@ -117,6 +121,47 @@ function Source({ source, ...rest }) {
   );
 }
 
+//a first payment to an address is where a wrong or swapped address hurts most
+function RecipientHistory({ address }: { address: string }) {
+  const genesis = useAtomValue(userGenesisAtom);
+  const { data, isError } = useQuery({
+    queryKey: ['sentBefore', genesis, address],
+    queryFn: () =>
+      callAPI('profiles/transactions/master', {
+        verbose: 'summary',
+        limit: 10,
+        where: `results.contracts.OP=DEBIT AND results.contracts.to.address=${address}`,
+      }),
+    enabled: !!genesis && !!address,
+    staleTime: 60000,
+  });
+  if (isError || !Array.isArray(data)) return null;
+  const sends = data.filter((tx: any) =>
+    tx?.contracts?.some((c: any) => c?.OP === 'DEBIT' && (c?.to?.address || c?.to) === address)
+  );
+  if (!sends.length) {
+    return (
+      <p className="review-meta warning-text" style={{ color: 'inherit' }}>
+        <Icon icon={WarningIcon} className="mr0_4" />
+        <strong>
+          {__('First payment to this address. Check it carefully, a sent payment cannot be undone.')}
+        </strong>
+      </p>
+    );
+  }
+  const last = Math.max(...sends.map((tx: any) => tx.timestamp || 0));
+  const dateOptions: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' };
+  return (
+    <p className="review-meta">
+      {sends.length >= 10
+        ? __('You sent to this address 10 or more times before, last on %{date}', { date: formatDateTime(last * 1000, dateOptions) })
+        : sends.length === 1
+        ? __('You sent to this address once before, on %{date}', { date: formatDateTime(last * 1000, dateOptions) })
+        : __('You sent to this address %{count} times before, last on %{date}', { count: sends.length, date: formatDateTime(last * 1000, dateOptions) })}
+    </p>
+  );
+}
+
 function TransactionDetails({ source, recipients, reference, expires }) {
   const { modern } = useTheme();
   if (modern) return (
@@ -129,6 +174,7 @@ function TransactionDetails({ source, recipients, reference, expires }) {
         <section className="review-card" key={i}>
           <h3>{__('To')}{recipients.length > 1 ? ` ${i + 1}` : ''}</h3>
           {address_to && <RecipientAddress address={address_to} type="segmented" continuous className="review-address" />}
+          {address_to && <RecipientHistory address={address_to} />}
           <div className="review-amount"><span>{__('Amount')}</span><strong>{amount} <TokenName account={source?.account} token={source?.token} /></strong></div>
           {paymentReference != null && <p className="review-meta">{__('Reference')}: {paymentReference}</p>}
         </section>
@@ -155,6 +201,7 @@ function TransactionDetails({ source, recipients, reference, expires }) {
           <ContentCell>
             <ContentCell>
               {address_to && <RecipientAddress address={address_to} />}
+              {address_to && <RecipientHistory address={address_to} />}
             </ContentCell>
           </ContentCell>
 

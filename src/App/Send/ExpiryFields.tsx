@@ -6,9 +6,16 @@ import styled from '@emotion/styled';
 
 __ = __context('Send');
 
+//empty counts as 0, a typed negative or fraction is refused instead of silently dropped
+const wholeNumber = (value: string) =>
+  value === undefined || value === null || String(value).trim() === '' || /^\d+$/.test(String(value).trim())
+    ? undefined
+    : __('Whole number');
+
 const numberInputProps = {
   type: 'number',
   min: 0,
+  validate: wholeNumber,
   skin: 'filled-inverted' as const,
   style: { maxWidth: 80 },
 };

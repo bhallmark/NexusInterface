@@ -10,6 +10,9 @@ import { formSubmit, checkAll, required, minChars } from 'lib/form';
 import { callAPI } from 'lib/api';
 import { openSuccessDialog, confirmPasswordPin } from 'lib/dialog';
 import UT from 'lib/usageTracking';
+import { readSavedLogin, rememberLogin } from 'lib/savedLogin';
+import { store } from 'lib/store';
+import { usernameAtom } from 'lib/session';
 
 __ = __context('ChangePassword&PIN');
 
@@ -58,12 +61,24 @@ export default function ChangePasswordPinModal() {
                   });
 
                   if (correct) {
-                    return await callAPI('profiles/update/credentials', {
-                      password,
-                      pin,
-                      new_password: newPassword,
-                      new_pin: newPin,
-                    });
+                    const result = await callAPI(
+                      'profiles/update/credentials',
+                      {
+                        password,
+                        pin,
+                        new_password: newPassword,
+                        new_pin: newPin,
+                      }
+                    );
+                    const saved = await readSavedLogin().catch(() => null);
+                    if (saved && saved.username === store.get(usernameAtom)) {
+                      await rememberLogin({
+                        ...saved,
+                        password: newPassword,
+                        pin: newPin,
+                      }).catch(() => {});
+                    }
+                    return result;
                   }
                   return undefined;
                 },

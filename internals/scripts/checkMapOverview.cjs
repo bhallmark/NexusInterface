@@ -24,8 +24,12 @@ vm.runInNewContext(code, {module:m,exports:m.exports, __:translation, __context:
   if(name==='styles') return {animations:{fadeIn:''}};
   if(name==='lib/ui') return {openModal(){}};
   if(name==='lib/api') return {callAPI(){throw Error('SSR must not request data');}};
-  if(name==='lib/transactions') return {getDeltaSign:c=>c.OP==='CREDIT'?'+':'-'};
-  if(name==='lib/intl') return {formatNumber:String,formatDateTime:()=> 'Jan 1'};
+  const own=()=>state.user.status?.genesis===preview.owner;
+  if(name==='lib/transactions') return {getDeltaSign:c=>c.OP==='CREDIT'?'+':'-',recentTransactionsQuery:{use:()=>own()?preview.transactions:undefined,queryAtom:()=>({}),refetch(){}}};
+  if(name==='lib/user') return {balancesQuery:{use:()=>own()?[preview.balances[0],[]]:undefined,refetch(){}},nxsTotalBalance:n=>n?['available','stake','unclaimed','unconfirmed','immature'].reduce((t,k)=>t+(n[k]||0),0):undefined};
+  if(name==='./Dashboard') return {counterpart:()=>null};
+  if(name==='./PendingPanel') return {__esModule:true,default:()=>null};
+  if(name==='lib/intl') return {formatNumber:String,formatDateTime:()=> 'Jan 1',withYearIfOld:o=>o};
   if(name==='selectors') return {isLoggedIn:s=>!!s.user.status,isCoreConnected:s=>!!s.core.systemInfo,isSynchronized:s=>!s.core.systemInfo?.syncing};
   if(name==='utils/color') return {fade:(c,v)=>Color(c).fade(v).string(),mix:(a,b,v)=>Color(a).mix(Color(b),v).string()};
   return require(name);

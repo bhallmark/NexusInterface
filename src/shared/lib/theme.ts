@@ -1,6 +1,7 @@
 import https from 'https';
 import fs from 'fs';
 import { atom } from 'jotai';
+import Color from 'color';
 
 import { store, subscribe } from 'lib/store';
 import path from 'path';
@@ -109,9 +110,41 @@ function transformTheme(theme) {
   return changed;
 }
 
+const colorKeys = [
+  'background',
+  'foreground',
+  'primary',
+  'primaryAccent',
+  'danger',
+  'dangerAccent',
+  'globeColor',
+  'globePillarColor',
+  'globeArchColor',
+  'wallpaperBackgroundColor',
+];
+
+const isColor = (value: unknown) => {
+  try {
+    Color(value as string);
+    return true;
+  } catch (err) {
+    return false;
+  }
+};
+
+//keys whose value is not a color the app can draw
+const badColorKeys = (theme: any) =>
+  colorKeys.filter((key) => theme[key] !== undefined && !isColor(theme[key]));
+
 function readTheme() {
   if (fs.existsSync(themeFilePath)) {
     const json = (readJson(themeFilePath) || {}) as PartialTheme;
+    //a broken color would blank the app on every start
+    const badKeys = badColorKeys(json);
+    if (badKeys.length) {
+      badKeys.forEach((key) => delete (json as any)[key]);
+      writeTheme(json);
+    }
     if (transformTheme(json)) writeTheme(json);
     return json;
   } else {
@@ -182,8 +215,12 @@ export const resetColors = () => {
 
 export async function loadCustomTheme(path) {
   const theme = readJson(path);
-  if (!theme) {
+  if (!theme || typeof theme !== 'object' || Array.isArray(theme)) {
     throw new Error('Fail to read json file at ' + path);
+  }
+  const badKeys = badColorKeys(theme);
+  if (badKeys.length) {
+    throw new Error('Not a valid color: ' + badKeys.join(', '));
   }
 
   if (theme.wallpaper && theme.wallpaper.startsWith('http')) {

@@ -5,12 +5,16 @@ import ModernAccountDetails from './ModernAccountDetails';
 import ControlledModal from 'components/ControlledModal';
 import Button from 'components/Button';
 import InfoField from 'components/InfoField';
+import ExplorerLink from 'components/ExplorerLink';
 import AdjustStakeModal from 'components/AdjustStakeModal';
 import QRButton from 'components/QRButton';
 import TokenName from 'components/TokenName';
 import { goToSend } from 'lib/send';
 import { formatDateTime, formatNumber } from 'lib/intl';
-import { stakeInfoQuery } from 'lib/session';
+import { stakeInfoQuery, userGenesisAtom } from 'lib/session';
+import { unstakePendingFor } from 'lib/staking';
+import { useAtomValue } from 'jotai';
+import { settingsAtom } from 'lib/settings';
 import { openModal } from 'lib/ui';
 import { Account } from 'lib/api';
 
@@ -30,7 +34,12 @@ const timeFormatOptions: Intl.DateTimeFormatOptions = {
 export default function AccountDetailsModal({ account }) {
   const { modern } = useTheme();
   const stakeInfo = stakeInfoQuery.use();
-  if (modern) return <ModernAccountDetails account={account} stakeInfo={stakeInfo} />;
+  //a pending unstake is changed only on the Staking page
+  const unstaking = unstakePendingFor(
+    useAtomValue(settingsAtom).stopStakingAfterUnstake,
+    useAtomValue(userGenesisAtom)
+  );
+  if (modern) return <ModernAccountDetails account={account} stakeInfo={stakeInfo} unstaking={unstaking} />;
   return (
     <ControlledModal>
       {(closeModal) => (
@@ -111,6 +120,7 @@ export default function AccountDetailsModal({ account }) {
             <InfoField ratio={[1, 2]} label={__('Address')}>
               <span className="monospace v-align">{account.address}</span>
               <QRButton address={account.address} className="ml0_4" />
+              <ExplorerLink id={account.address} className="ml1" />
             </InfoField>
 
             {account.stake !== undefined && (
@@ -119,6 +129,7 @@ export default function AccountDetailsModal({ account }) {
                 <div>
                   <Button
                     disabled={
+                      unstaking ||
                       !stakeInfo ||
                       (!stakeInfo.stake && !stakeInfo.balance) ||
                       stakeInfo.new

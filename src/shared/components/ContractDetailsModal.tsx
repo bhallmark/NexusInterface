@@ -5,7 +5,13 @@ import ControlledModal from 'components/ControlledModal';
 import Button from 'components/Button';
 import InfoField from 'components/InfoField';
 import CodeBlock from 'components/CodeBlock';
+import NexusAddress from 'components/NexusAddress';
+import ExplorerLink from 'components/ExplorerLink';
+import TxNoteField from 'components/TxNoteField';
 import TransactionDetailsModal from 'components/TransactionDetailsModal';
+import AddEditContactModal from 'components/AddEditContactModal';
+import { addressBookAtom, lookupAddress } from 'lib/addressBook';
+import { useAtomValue } from 'jotai';
 import { openModal } from 'lib/ui';
 import { addressRegex } from 'consts/misc';
 import { fade } from 'utils/color';
@@ -62,7 +68,7 @@ const Actions = styled.div({
 
 function DetailFields({ entries }) {
   return <Fields>{entries.map(([key, value]) => (
-    <div key={key}><dt>{translateKey(key)}</dt><dd>{value == null ? '\u2014' : displayValue(value, key)}</dd></div>
+    <div key={key}><dt>{translateKey(key)}</dt><dd>{value == null ? '-' : displayValue(value, key)}</dd></div>
   ))}</Fields>;
 }
 
@@ -88,12 +94,15 @@ function ModernContractDetails({ contract, txid }) {
           {accountKeys.length > 0 && <AccountGrid>{accountKeys.map((key) => (
             <AccountCard key={key}>
               <h3>{key === 'from' ? __('From') : __('To')}</h3>
-              {typeof contract[key] === 'object' && !Array.isArray(contract[key])
+              {typeof contract[key] === 'object' && !Array.isArray(contract[key]) && typeof contract[key]?.address === 'string'
+                ? displayValue(contract[key], key)
+                : typeof contract[key] === 'object' && !Array.isArray(contract[key])
                 ? <DetailFields entries={Object.entries(contract[key])} />
                 : <DetailFields entries={[[key, contract[key]]]} />}
             </AccountCard>
           ))}</AccountGrid>}
           <DetailFields entries={remaining} />
+          {transactionId && <TxNoteField txid={transactionId} />}
         </ControlledModal.Body>
         <ControlledModal.Footer separator>
           <Actions>
@@ -112,16 +121,16 @@ function ModernContractDetails({ contract, txid }) {
 const translateKey = (key) => {
   switch (key) {
     case 'id':
-      return 'Contract #';
+      return __('Contract #');
     case 'OP':
-      return 'Operation';
+      return __('Operation');
     case 'txid':
-      return 'Transaction ID';
+      return __('Transaction ID');
     case 'ticker':
     case 'token_name':
-      return 'Token Name';
+      return __('Token Name');
     case 'from_name':
-      return 'From Name';
+      return __('From Name');
     case 'json':
       return 'JSON';
     default:
@@ -129,19 +138,84 @@ const translateKey = (key) => {
   }
 };
 
+function AddressValue({
+  address,
+  label,
+  mine,
+  register,
+}: {
+  address: string;
+  label?: string;
+  mine?: boolean;
+  register?: boolean;
+}) {
+  //re-read after the user adds the contact here
+  useAtomValue(addressBookAtom);
+  const contact = lookupAddress(address);
+  const known = !!contact;
+  return (
+    <div>
+      <NexusAddress
+        type="truncateMiddle"
+        address={address}
+        label={contact ? contact.name : label}
+        copyable
+      />
+      <div className="mt0_4" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <ExplorerLink id={address} />
+        {register && !mine && !known && (
+          <Button
+            skin="hyperlink"
+            onClick={() =>
+              openModal(AddEditContactModal, {
+                prefill: { notMine: [{ address, label: '' }] },
+              })
+            }
+          >
+            {__('Add contact')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const registerLabel = (register: Record<string, any>) => {
+  if (!register.name) return undefined;
+  //another user's local name like "default" says nothing on its own
+  if (!register.namespace && !register.global && !register.user && !register.mine) {
+    return `${register.name} (${__('another user')})`;
+  }
+  const prefix = register.namespace
+    ? register.namespace + '::'
+    : !register.global && register.user
+    ? register.user + ':'
+    : '';
+  return prefix + register.name;
+};
+
 function displayValue(value: any, key: string) {
   if (value === null || value === undefined) return null;
+
+  //from / to / recipient registers come as objects with an address
+  if (
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    typeof value.address === 'string'
+  ) {
+    return <AddressValue address={value.address} label={registerLabel(value)} mine={!!value.mine} register={!value.type || value.type === 'ACCOUNT' || value.type === 'TRUST'} />;
+  }
 
   if (typeof value === 'object') {
     return <CodeBlock>{JSON.stringify(value, null, 2)}</CodeBlock>;
   }
 
-  if (
-    (typeof value === 'string' && addressRegex.test(value)) ||
-    key === 'txid' ||
-    key === 'destination'
-  ) {
-    return <span className="monospace">{value}</span>;
+  if (typeof value === 'string' && addressRegex.test(value)) {
+    return <AddressValue address={value} />;
+  }
+
+  if (key === 'txid' || key === 'destination') {
+    return <AddressValue address={String(value)} />;
   }
 
   return String(value);
