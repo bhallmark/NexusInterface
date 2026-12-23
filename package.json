@@ -22,6 +22,7 @@
     "package-mac": "npm run build && electron-builder build --mac",
     "package-win": "npm run build && electron-builder build --win --x64",
     "start": "npm run dev",
+    "start-prod": "cross-env NODE_ENV=production electron .",
     "start-main-dev": "cross-env HOT=1 NODE_ENV=development electron ./build/main.dev.js",
     "start-renderer-dev": "cross-env NODE_ENV=development node --import @babel/register ./node_modules/webpack/bin/webpack.js serve --config configs/webpack.config.renderer.dev.babel.js --disable-interpret",
     "trans-extract": "node --import @babel/register ./internals/scripts/extractTranslations.js",
@@ -29,7 +30,8 @@
     "update-maxmind": "node --import @babel/register ./internals/scripts/UpdateMaxMind.js",
     "clean-action-types": "node --import @babel/register ./internals/scripts/cleanActionTypes.js",
     "check:dependencies": "node internals/scripts/check-dependency-versions.cjs",
-    "test:compatibility": "node internals/scripts/checkDependencyCompatibility.cjs"
+    "test:compatibility": "node internals/scripts/checkDependencyCompatibility.cjs",
+    "test:startup": "node internals/scripts/checkStartup.cjs && node internals/scripts/runProductionSmoke.cjs"
   },
   "main": "./build/main.prod.js",
   "build": {
@@ -41,21 +43,7 @@
       "!build/*.map",
       "!build/*.dev.js",
       "build/module_preload.prod-dev.js",
-      "!node_modules/**/*",
-      {
-        "from": "assets/static",
-        "to": "build",
-        "filter": [
-          "app.html"
-        ]
-      },
-      {
-        "from": "src/keyboard",
-        "to": "build",
-        "filter": [
-          "keyboard.html"
-        ]
-      }
+      "!node_modules/**/*"
     ],
     "extraResources": [
       "./assets/GeoLite2-City/**/*",

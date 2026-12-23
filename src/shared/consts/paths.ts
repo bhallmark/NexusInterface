@@ -5,9 +5,6 @@ import { app, ipcRenderer } from 'electron';
 const escapeSpace = (path: string) =>
   process.platform === 'darwin' ? path.replace(' ', `\ `) : path;
 
-const exeDir = app
-  ? app.getPath('exe')
-  : ipcRenderer.sendSync('get-path', 'exe');
 const appDataDir = escapeSpace(
   app ? app.getPath('appData') : ipcRenderer.sendSync('get-path', 'appData')
 );
@@ -26,11 +23,11 @@ export const defaultCoreDataDir =
     : path.join(process.env.HOME || '', '/.Nexus');
 
 export const assetsParentDir =
-  process.env.NODE_ENV === 'development'
-    ? process.cwd()
-    : process.platform === 'darwin'
-    ? path.resolve(exeDir, '..', '..', 'Resources')
-    : path.resolve(exeDir, '..', 'resources');
+  app
+    ? app.isPackaged
+      ? process.resourcesPath
+      : path.resolve(__dirname, '..')
+    : ipcRenderer.sendSync('get-assets-parent-dir');
 export const assetsDir = path.join(assetsParentDir, 'assets');
 
 export const assetsByPlatformDir =
@@ -49,9 +46,6 @@ export const modulesDir = path.join(walletDataDir, 'modules');
  */
 if (!fs.existsSync(walletDataDir)) {
   fs.mkdirSync(walletDataDir);
-}
-if (!fs.existsSync(assetsDir)) {
-  fs.mkdirSync(assetsDir);
 }
 if (!fs.existsSync(modulesDir)) {
   fs.mkdirSync(modulesDir);

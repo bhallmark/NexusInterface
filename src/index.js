@@ -24,7 +24,11 @@ async function run() {
     prepareModules();
 
     const domNode = document.getElementById('root');
-    const root = createRoot(domNode);
+    const root = createRoot(domNode, {
+      onUncaughtError: (error, info) => {
+        console.error('Unable to render wallet:', error, info.componentStack);
+      },
+    });
     root.render(
       <Providers>
         <App />
@@ -44,4 +48,4 @@ async function run() {
   }
 }
 
-run();
+run().catch((error) => console.error('Unable to initialize wallet:', error));

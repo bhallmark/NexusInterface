@@ -97,11 +97,10 @@ export async function createWindow(settings) {
   }
 
   // Load the index.html into the new browser window
-  const htmlPath =
-    process.env.NODE_ENV === 'development'
-      ? `http://localhost:${port}/assets/app.html`
-      : `file://${path.resolve(__dirname, 'app.html')}`;
-  mainWindow.loadURL(htmlPath);
+  const loading = process.env.NODE_ENV === 'development'
+    ? mainWindow.loadURL(`http://localhost:${port}/assets/app.html`)
+    : mainWindow.loadFile(path.resolve(__dirname, 'app.html'));
+  loading.catch((error) => console.error('Unable to load wallet window:', error));
 
   // Show the window only once the contents finish loading, then check for updates
   mainWindow.webContents.on('did-finish-load', function () {

@@ -4,6 +4,7 @@ import log from 'electron-log';
 import { initialize } from '@aptabase/electron/main';
 
 import { loadSettingsFromFile } from 'lib/settings/universal';
+import { assetsParentDir } from 'consts/paths';
 import {
   startCore,
   coreBinaryExists,
@@ -95,6 +96,9 @@ ipcMain.handle('set-allow-prerelease', (event, value) =>
 ipcMain.handle('migrate-to-mainnet', (event, value) => migrateToMainnet());
 
 // Sync message handlers
+ipcMain.on('get-assets-parent-dir', (event) => {
+  event.returnValue = assetsParentDir;
+});
 ipcMain.on('get-path', (event, name) => {
   event.returnValue = app.getPath(name);
 });

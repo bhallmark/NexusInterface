@@ -56,7 +56,7 @@ export async function openVirtualKeyboard(options) {
     process.env.NODE_ENV === 'development'
       ? '../src/keyboard/keyboard.html'
       : 'keyboard.html';
-  await bw.loadURL(`file://${path.resolve(__dirname, htmlPath)}`);
+  await bw.loadFile(path.resolve(__dirname, htmlPath));
   bw.webContents.send('options', options);
 
   return bw;
