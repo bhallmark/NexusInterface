@@ -117,6 +117,9 @@ export function NXSFiatBalanceStat() {
   const [nxsBalances] = balancesQuery.use() || [];
   const marketData = marketDataQuery.use();
   const { price, currency } = marketData || {};
+  const fiatValue = price && nxsBalances
+    ? (nxsBalances.available + nxsBalances.stake) * price
+    : null;
 
   return (
     <Stat
@@ -129,11 +132,10 @@ export function NXSFiatBalanceStat() {
       icon={currencyIcons(currency || '')}
     >
       <BalanceValue>
-        {price && nxsBalances
-          ? formatCurrency(
-              (nxsBalances.available + nxsBalances.stake) * price,
-              currency
-            )
+        {fiatValue !== null
+          ? currency === 'USDT'
+            ? formatNumber(fiatValue)
+            : formatCurrency(fiatValue, currency)
           : blank}
       </BalanceValue>
     </Stat>

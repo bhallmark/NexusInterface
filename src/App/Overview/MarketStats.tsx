@@ -30,7 +30,9 @@ function CurrencyValue({
     return <span className="dim">-</span>;
   }
   const decimals = currency === 'BTC' ? btcDecimals : fiatDecimals;
-  return formatCurrency(value, currency, decimals);
+  return currency === 'USDT'
+    ? formatNumber(value, decimals)
+    : formatCurrency(value, currency, decimals);
 }
 
 export function PriceStat() {

@@ -1,4 +1,4 @@
-import { HTMLAttributes } from 'react';
+import { HTMLAttributes, useLayoutEffect, useRef } from 'react';
 // External
 import { Link } from 'react-router';
 import styled from '@emotion/styled';
@@ -152,6 +152,37 @@ const StatValue = styled.div(themeStyles([{
   }
 })]));
 
+// Measure at the normal font size so values can grow again after a resize.
+function FittedStatValue({ children }) {
+  const containerRef = useRef(null);
+  const contentRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    const content = contentRef.current;
+    const fit = () => {
+      content.style.fontSize = '100%';
+      const available = container.clientWidth;
+      const width = content.getBoundingClientRect().width;
+      if (available > 0 && width > available) {
+        content.style.fontSize = `${((available - 1) / width) * 100}%`;
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [children]);
+
+  return (
+    <StatValue ref={containerRef}>
+      <div ref={contentRef} style={{ display: 'inline-block', whiteSpace: 'nowrap', letterSpacing: '-0.04em' }}>
+        {children}
+      </div>
+    </StatValue>
+  );
+}
+
 const IconBadge = styled.div({
   gridArea: 'icon',
   width: 'clamp(40px, 3.6vw, 50px)',
@@ -209,7 +240,7 @@ export default function Stat({
       <StatWrapper compact={compact}>
         <StatContent>
           <StatLabel compact={compact}>{label}</StatLabel>
-          <StatValue>{value}</StatValue>
+          <FittedStatValue>{value}</FittedStatValue>
         </StatContent>
         {!compact && <IconBadge><StatIcon icon={icon} /></IconBadge>}
       </StatWrapper>
